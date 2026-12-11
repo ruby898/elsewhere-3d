@@ -1,0 +1,19 @@
+{
+  "id": "demo-01",
+  "code": "01",
+  "type": "web",
+  "status": "launched",
+  "plotIndex": 0,
+  "name": { "zh": "山间天气卡", "en": "Mountain Weather Card" },
+  "tagline": { "zh": "一张安静、清晰的本地天气信息卡。", "en": "A calm, focused local weather card." },
+  "description": { "zh": "用清晰层级展示当前天气、逐时趋势与出行提示的响应式 Web 演示。", "en": "A responsive web demo presenting current conditions, hourly trends, and travel cues with clear hierarchy." },
+  "techStack": ["Astro", "TypeScript", "SVG"],
+  "highlights": [
+    { "zh": "响应式信息布局，适配手机与桌面", "en": "Responsive information layout for mobile and desktop" },
+    { "zh": "轻量静态输出，无客户端数据依赖", "en": "Lightweight static output without client-side data dependencies" }
+  ],
+  "timeline": [{ "version": "v1.0", "note": { "zh": "完成首个公开演示版本", "en": "Published the first public demo" } }],
+  "relatedArticleSlug": "demo-add-works",
+  "screenshots": ["/images/products/demo-01/01-home.svg", "/images/products/demo-01/02-detail.svg"],
+  "accentColor": "#24837b"
+}

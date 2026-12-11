@@ -1,0 +1,707 @@
+---
+import ReadingLayout from '../ReadingLayout.astro';
+import type { Locale, SeriesGroup } from '../../lib/content';
+import { articleHref, formatDate } from '../../lib/content';
+import { UI } from '../../lib/i18n';
+import { bilingualAlternates, postsIndexPath } from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+  groups: SeriesGroup[];
+  total: number;
+}
+
+const { locale, groups, total } = Astro.props;
+const copy = UI[locale];
+const otherLocale: Locale = locale === 'zh' ? 'en' : 'zh';
+const title = `${copy.posts.title} · ${copy.brand}`;
+const alternates = bilingualAlternates(postsIndexPath('zh'), postsIndexPath('en'));
+
+const DOMAIN_VAR: Record<SeriesGroup['id'], string> = {
+  product: 'var(--domain-product)',
+  ai: 'var(--domain-ai)',
+  'self-media': 'var(--domain-media)',
+};
+
+const allItems = groups
+  .flatMap((group) =>
+    group.articles.map((entry) => ({
+      seriesId: group.id,
+      seriesColor: DOMAIN_VAR[group.id],
+      entry,
+    })),
+  )
+  .sort((a, b) => (a.entry.data.date < b.entry.data.date ? 1 : -1));
+
+const featured = allItems[0];
+---
+
+<ReadingLayout
+  locale={locale}
+  title={title}
+  description={copy.posts.description}
+  canonicalPath={postsIndexPath(locale)}
+  alternates={alternates}
+  active="posts"
+  alternateHref={postsIndexPath(otherLocale)}
+>
+  <section>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-baseline gap-2.5">
+        <h1 class="font-serif-cn text-2xl font-semibold leading-tight tracking-tight sm:text-[2rem]">
+          {copy.posts.title}
+        </h1>
+        <span class="font-mono text-xs tabular-nums text-[var(--ink-secondary)] opacity-75">
+          {total}
+        </span>
+      </div>
+
+      <div
+        class="inline-flex rounded-full border border-[var(--border-soft)] bg-[var(--bg-card)] p-0.5 text-xs shadow-xs"
+        role="group"
+        aria-label={locale === 'zh' ? '切换视图' : 'Switch layout'}
+      >
+        <button
+          type="button"
+          data-posts-layout="index"
+          aria-pressed="true"
+          class="layout-btn cursor-pointer rounded-full px-3 py-1 font-medium transition focus:outline-none"
+        >
+          {locale === 'zh' ? '目录' : 'Index'}
+        </button>
+        <button
+          type="button"
+          data-posts-layout="cards"
+          aria-pressed="false"
+          class="layout-btn cursor-pointer rounded-full px-3 py-1 font-medium transition focus:outline-none"
+        >
+          {locale === 'zh' ? '卡片' : 'Grid'}
+        </button>
+      </div>
+    </div>
+    <p class="mt-2.5 text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
+      {copy.posts.description}
+    </p>
+  </section>
+
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-soft)] pb-4">
+    <div class="flex flex-wrap gap-1.5" role="group" aria-label={copy.posts.filterLabel}>
+      <button type="button" class="filter-chip" data-series-filter="all" aria-pressed="true">
+        {copy.posts.all}
+        <span class="ml-1.5 font-mono text-[10.5px] opacity-60">{total}</span>
+      </button>
+      {
+        groups.map((group) => (
+          <button
+            type="button"
+            class="filter-chip"
+            data-series-filter={group.id}
+            aria-pressed="false"
+          >
+            <span
+              class="mr-1.5 h-2 w-2 rounded-full"
+              style={`background:${DOMAIN_VAR[group.id]}`}
+              aria-hidden="true"
+            />
+            {group.meta.title[locale]}
+            <span class="ml-1.5 font-mono text-[10.5px] opacity-60">{group.articles.length}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="relative w-full sm:w-56">
+      <svg
+        class="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-secondary)] opacity-65"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input
+        type="search"
+        data-post-search
+        placeholder={locale === 'zh' ? '搜索标题、小类或标签…' : 'Search title or tag…'}
+        class="w-full rounded-full border border-[var(--border-soft)] bg-[var(--bg-card)] py-1.5 pr-3 pl-8 text-xs outline-none transition focus:border-[var(--ink-primary)]/40"
+      />
+    </div>
+  </div>
+
+  {/* Secondary Sub-Series Tabs (revealed when a top-level series is selected) */}
+  {
+    groups.map((group) => {
+      if (group.subSeries.length === 0) return null;
+      const showAllSub = group.subSeries.length > 1 || group.hasUncategorized;
+      return (
+        <div
+          data-sub-bar-for={group.id}
+          hidden
+          style={`--bar-accent:${DOMAIN_VAR[group.id]}`}
+          class="mt-3 flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label={`${group.meta.title[locale]}小类筛选`}
+        >
+          {showAllSub && (
+            <button
+              type="button"
+              class="sub-filter-chip"
+              data-sub-filter="all"
+              aria-pressed="true"
+            >
+              全部
+              <span class="ml-1.5 font-mono text-[10.5px] opacity-60">{group.articles.length}</span>
+            </button>
+          )}
+          {group.subSeries.map((sub) => (
+            <button
+              type="button"
+              class="sub-filter-chip"
+              data-sub-filter={sub.name}
+              aria-pressed={!showAllSub ? 'true' : 'false'}
+            >
+              <span
+                class="sub-dot mr-1.5 h-1.5 w-1.5 rounded-full"
+                style={`background:${DOMAIN_VAR[group.id]}`}
+                aria-hidden="true"
+              />
+              {sub.name}
+              <span class="ml-1.5 font-mono text-[10.5px] opacity-60">{sub.count}</span>
+            </button>
+          ))}
+        </div>
+      );
+    })
+  }
+
+  {/* Featured Latest Lead Card (shown in default unfiltered view) */}
+  {
+    featured && (
+      <a
+        href={articleHref(locale, featured.entry.data.slugKey)}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-featured-post
+        style={`--post-accent:${featured.seriesColor}`}
+        class="featured-post group relative mt-7 block overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-6 py-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-18px_rgba(0,0,0,0.14)] active:scale-[0.996] sm:px-7 sm:py-7"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-secondary)]">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--bg-paper)]"
+            >
+              <span>01</span>
+              <span class="font-sans">{locale === 'zh' ? '最新' : 'Latest'}</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-2.5 font-mono text-[11px] tabular-nums">
+            <time datetime={featured.entry.data.date}>{formatDate(featured.entry.data.date, locale)}</time>
+            <span aria-hidden="true" class="opacity-40">·</span>
+            <span>{featured.entry.data.readTime}</span>
+            <svg
+              class="ml-0.5 h-3.5 w-3.5 text-[var(--ink-secondary)] opacity-55 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink-primary)] group-hover:opacity-100"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 3h6v6" />
+              <path d="M10 14 21 3" />
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            </svg>
+          </div>
+        </div>
+
+        <h2 class="mt-4 max-w-3xl font-serif-cn text-xl font-semibold leading-snug tracking-tight text-[var(--ink-primary)] transition duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-action)] sm:text-[1.6rem]">
+          {featured.entry.data.title}
+        </h2>
+        <p class="mt-2.5 max-w-2xl text-[14px] leading-relaxed text-[var(--ink-body)]">
+          {featured.entry.data.summary}
+        </p>
+
+        <div class="mt-5 flex flex-wrap gap-2">
+          {featured.entry.data.tags.map((tag) => (
+            <span class="text-[11.5px] text-[var(--ink-secondary)]">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      </a>
+    )
+  }
+
+  {/* Editorial Index List View (Default) */}
+  <div id="posts-index-list" class="mt-5 divide-y divide-[var(--border-soft)] overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)]">
+    {
+      allItems.map(({ seriesId, seriesColor, entry }, index) => (
+        <a
+          href={articleHref(locale, entry.data.slugKey)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-post-row
+          data-is-first={index === 0 ? 'true' : undefined}
+          hidden={index === 0}
+          data-post-series={seriesId}
+          data-post-sub={entry.data.subSeries ?? ''}
+          data-post-search-text={`${entry.data.title} ${entry.data.summary} ${entry.data.subSeries ?? ''} ${entry.data.tags.join(' ')}`.toLowerCase()}
+          style={`--post-accent:${seriesColor}`}
+          class="post-row group relative flex flex-col justify-between gap-3 px-5 py-4.5 transition duration-150 active:scale-[0.996] sm:flex-row sm:items-baseline sm:gap-6 sm:px-6 sm:py-5"
+        >
+          <div class="flex min-w-0 items-baseline gap-4">
+            <span
+              data-post-index
+              class="post-index w-6 shrink-0 font-mono text-xs tabular-nums transition"
+            >
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <div class="min-w-0">
+              <h2 class="font-serif-cn text-[16.5px] font-semibold leading-snug text-[var(--ink-primary)] transition duration-150 group-hover:translate-x-0.5 group-hover:text-[var(--accent-action)] sm:text-[17.5px]">
+                {entry.data.title}
+              </h2>
+              <p class="mt-1 line-clamp-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                {entry.data.summary}
+              </p>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-secondary)]">
+                {entry.data.tags.slice(0, 3).map((tag) => (
+                  <span class="text-[11px] text-[var(--ink-secondary)]">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex shrink-0 items-center justify-between gap-3 pl-10 text-[11.5px] text-[var(--ink-secondary)] sm:justify-end sm:pl-0">
+            <div class="font-mono tabular-nums">
+              <time datetime={entry.data.date}>{formatDate(entry.data.date, locale)}</time>
+              <span aria-hidden="true" class="mx-1 opacity-40">·</span>
+              <span>{entry.data.readTime}</span>
+            </div>
+            <svg
+              class="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)] opacity-40 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink-primary)] group-hover:opacity-100"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 3h6v6" />
+              <path d="M10 14 21 3" />
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            </svg>
+          </div>
+        </a>
+      ))
+    }
+  </div>
+
+  {/* 2-Column Gallery Card Grid (Optional Toggle) */}
+  <div id="posts-cards-grid" hidden class="mt-5 grid gap-4 sm:grid-cols-2">
+    {
+      allItems.map(({ seriesId, seriesColor, entry }, index) => (
+        <a
+          href={articleHref(locale, entry.data.slugKey)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-post-card
+          data-is-first={index === 0 ? 'true' : undefined}
+          hidden={index === 0}
+          data-post-series={seriesId}
+          data-post-sub={entry.data.subSeries ?? ''}
+          data-post-search-text={`${entry.data.title} ${entry.data.summary} ${entry.data.subSeries ?? ''} ${entry.data.tags.join(' ')}`.toLowerCase()}
+          style={`--post-accent:${seriesColor}`}
+          class="post-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-5 pt-5 pb-4 transition duration-200 hover:-translate-y-1 hover:shadow-[0_14px_32px_-20px_rgba(0,0,0,0.18)] active:scale-[0.99]"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="flex min-w-0 items-center gap-2">
+                <span
+                  data-post-index
+                  class="font-mono tabular-nums"
+                  style={`color:${seriesColor}`}
+                >
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+              </div>
+              <svg
+                class="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)] opacity-45 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink-primary)] group-hover:opacity-100"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 3h6v6" />
+                <path d="M10 14 21 3" />
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              </svg>
+            </div>
+
+            <h2 class="mt-3 font-serif-cn text-[17px] font-semibold leading-snug text-[var(--ink-primary)] transition group-hover:text-[var(--accent-action)]">
+              {entry.data.title}
+            </h2>
+            <p class="mt-2 line-clamp-2 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+              {entry.data.summary}
+            </p>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-soft)] pt-3 text-[11px] text-[var(--ink-secondary)]">
+            <div class="flex flex-wrap gap-1.5">
+              {entry.data.tags.slice(0, 2).map((tag) => (
+                <span class="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px]">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+            <div class="shrink-0 font-mono text-[11px] tabular-nums">
+              <time datetime={entry.data.date}>{formatDate(entry.data.date, locale)}</time>
+              <span aria-hidden="true" class="mx-1 opacity-40">·</span>
+              <span>{entry.data.readTime}</span>
+            </div>
+          </div>
+        </a>
+      ))
+    }
+  </div>
+
+  <!-- Custom Botanical Empty State -->
+  <div
+    data-series-empty
+    hidden
+    class="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-soft)] bg-[var(--bg-card)] px-6 py-14 text-center"
+  >
+    <svg
+      class="h-24 w-32 text-[var(--ink-secondary)] opacity-55"
+      viewBox="0 0 160 110"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <!-- Open blank notebook & drifting peach petal -->
+      <path d="M32 34 C54 30, 70 34, 80 42 C90 34, 106 30, 128 34 L128 84 C106 80, 90 84, 80 92 C70 84, 54 80, 32 84 Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+      <path d="M80 42 L80 92" stroke="currentColor" stroke-width="1.2" opacity="0.65" />
+      <path d="M44 50 H68 M44 60 H64 M92 50 H116 M92 60 H110" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.45" />
+      <ellipse cx="102" cy="24" rx="5.5" ry="2.6" transform="rotate(-18 102 24)" fill="currentColor" fill-opacity="0.35" />
+      <ellipse cx="62" cy="20" rx="4" ry="2" transform="rotate(22 62 20)" fill="currentColor" fill-opacity="0.25" />
+    </svg>
+    <p class="mt-3 font-serif-cn text-[15px] font-medium text-[var(--ink-primary)]">
+      {copy.posts.empty}
+    </p>
+  </div>
+</ReadingLayout>
+
+<style>
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 0.34rem 0.78rem;
+    font-size: 0.75rem;
+    color: var(--ink-secondary);
+    background: var(--bg-card);
+    cursor: pointer;
+    transition:
+      color 150ms ease,
+      border-color 150ms ease,
+      background-color 150ms ease,
+      transform 120ms ease;
+  }
+
+  .filter-chip:hover {
+    border-color: var(--ink-primary);
+    color: var(--ink-primary);
+  }
+  .filter-chip:active {
+    transform: scale(0.97);
+  }
+
+  .filter-chip[aria-pressed='true'] {
+    background: var(--ink-primary);
+    border-color: var(--ink-primary);
+    color: var(--bg-paper);
+  }
+
+  .layout-btn {
+    color: var(--ink-secondary);
+  }
+  .layout-btn[aria-pressed='true'] {
+    background: var(--ink-primary);
+    color: var(--bg-paper);
+  }
+
+  .featured-post:hover {
+    border-color: var(--accent-action-border);
+  }
+
+  .post-row:hover {
+    background: var(--accent-action-hover);
+  }
+  .post-row .post-index {
+    color: var(--ink-faint);
+  }
+  .post-row:hover .post-index {
+    color: var(--accent-action);
+    font-weight: 600;
+  }
+
+  .post-card:hover {
+    border-color: var(--accent-action-border);
+  }
+
+  .sub-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.28rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-soft);
+    background: var(--bg-card);
+    color: var(--ink-body);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  .sub-filter-chip:hover {
+    border-color: color-mix(in srgb, var(--bar-accent, var(--accent-action)) 42%, var(--border-soft));
+    color: var(--ink-primary);
+  }
+  .sub-filter-chip[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--bar-accent, var(--accent-action)) 10%, transparent);
+    border-color: color-mix(in srgb, var(--bar-accent, var(--accent-action)) 38%, transparent);
+    color: var(--bar-accent, var(--accent-action));
+    font-weight: 600;
+  }
+  .sub-filter-chip[aria-pressed='true'] .sub-dot {
+    background: var(--bar-accent, var(--accent-action)) !important;
+  }
+
+  .post-row[hidden],
+  .post-card[hidden],
+  [data-featured-post][hidden],
+  [data-sub-bar-for][hidden],
+  #posts-index-list[hidden],
+  #posts-cards-grid[hidden],
+  [data-series-empty][hidden] {
+    display: none;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    function initPostsIndex() {
+      var listEl = document.getElementById('posts-index-list');
+      var gridEl = document.getElementById('posts-cards-grid');
+      if (!listEl || listEl.dataset.bound === '1') return;
+      listEl.dataset.bound = '1';
+
+      var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-series-filter]'));
+      var subBars = Array.prototype.slice.call(document.querySelectorAll('[data-sub-bar-for]'));
+      var layoutButtons = Array.prototype.slice.call(document.querySelectorAll('[data-posts-layout]'));
+      var rows = Array.prototype.slice.call(document.querySelectorAll('[data-post-row]'));
+      var cards = Array.prototype.slice.call(document.querySelectorAll('[data-post-card]'));
+      var featured = document.querySelector('[data-featured-post]');
+      var search = document.querySelector('[data-post-search]');
+      var empty = document.querySelector('[data-series-empty]');
+
+      var activeSeries = 'all';
+      var activeSub = 'all';
+      var activeLayout = 'index';
+      var query = '';
+      var validSeries = buttons.map(function (b) {
+        return b.getAttribute('data-series-filter') || 'all';
+      });
+
+      function persistFilterState() {
+        try {
+          sessionStorage.setItem(
+            'elsewhere:posts-filter',
+            JSON.stringify({ series: activeSeries, sub: activeSub }),
+          );
+        } catch (_e) {}
+      }
+
+      function syncUrl() {
+        try {
+          var url = new URL(window.location.href);
+          if (activeSeries && activeSeries !== 'all') {
+            url.searchParams.set('series', activeSeries);
+            if (activeSub && activeSub !== 'all') {
+              url.searchParams.set('sub', activeSub);
+            } else {
+              url.searchParams.delete('sub');
+            }
+          } else {
+            url.searchParams.delete('series');
+            url.searchParams.delete('sub');
+          }
+          var next = url.pathname + url.search + url.hash;
+          var current = window.location.pathname + window.location.search + window.location.hash;
+          if (next !== current) {
+            window.history.replaceState(window.history.state, '', next);
+          }
+        } catch (_e) {}
+        persistFilterState();
+      }
+
+      function syncSeriesButtons() {
+        buttons.forEach(function (item) {
+          var val = item.getAttribute('data-series-filter') || 'all';
+          item.setAttribute('aria-pressed', val === activeSeries ? 'true' : 'false');
+        });
+      }
+
+      function readFromUrl() {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var urlSeries = params.get('series') || 'all';
+          activeSeries = validSeries.indexOf(urlSeries) !== -1 ? urlSeries : 'all';
+
+          var urlSub = params.get('sub') || 'all';
+          activeSub = 'all';
+          if (activeSeries !== 'all' && urlSub && urlSub !== 'all') {
+            var matchingBar = subBars.find(function (bar) {
+              return bar.getAttribute('data-sub-bar-for') === activeSeries;
+            });
+            if (matchingBar) {
+              var subVals = Array.prototype.slice
+                .call(matchingBar.querySelectorAll('[data-sub-filter]'))
+                .map(function (c) {
+                  return c.getAttribute('data-sub-filter') || 'all';
+                });
+              if (subVals.indexOf(urlSub) !== -1) {
+                activeSub = urlSub;
+              }
+            }
+          }
+
+          var urlQuery = (params.get('q') || '').trim();
+          if (urlQuery) {
+            query = urlQuery.toLowerCase();
+            if (search) search.value = urlQuery;
+          }
+        } catch (_e) {
+          activeSeries = 'all';
+          activeSub = 'all';
+        }
+        syncSeriesButtons();
+        persistFilterState();
+      }
+
+      function syncSubBars() {
+        subBars.forEach(function (bar) {
+          var match = bar.getAttribute('data-sub-bar-for') === activeSeries;
+          bar.hidden = !match;
+          if (match) {
+            var chips = Array.prototype.slice.call(bar.querySelectorAll('[data-sub-filter]'));
+            var hasAll = chips.some(function (c) { return c.getAttribute('data-sub-filter') === 'all'; });
+            if (!hasAll && chips.length === 1) {
+              activeSub = chips[0].getAttribute('data-sub-filter') || 'all';
+            }
+            chips.forEach(function (chip) {
+              var val = chip.getAttribute('data-sub-filter') || 'all';
+              chip.setAttribute('aria-pressed', val === activeSub ? 'true' : 'false');
+            });
+          }
+        });
+      }
+
+      function syncItems(items, isDefault) {
+        var visible = isDefault && featured ? 1 : 0;
+        var itemVisibleCount = 0;
+        items.forEach(function (el) {
+          var isFirst = el.getAttribute('data-is-first') === 'true';
+          if (isDefault && isFirst) {
+            el.hidden = true;
+            return;
+          }
+          var seriesMatch = activeSeries === 'all' || el.getAttribute('data-post-series') === activeSeries;
+          var subMatch = activeSeries === 'all' || activeSub === 'all' || el.getAttribute('data-post-sub') === activeSub;
+          var text = el.getAttribute('data-post-search-text') || '';
+          var queryMatch = !query || text.indexOf(query) !== -1;
+          var show = seriesMatch && subMatch && queryMatch;
+          el.hidden = !show;
+          if (show) {
+            visible += 1;
+            itemVisibleCount += 1;
+            var idx = el.querySelector('[data-post-index]');
+            if (idx) idx.textContent = (visible < 10 ? '0' : '') + visible;
+          }
+        });
+        return { totalVisible: visible, listVisible: itemVisibleCount };
+      }
+
+      function apply() {
+        syncSubBars();
+        var isDefault = activeSeries === 'all' && !query;
+        if (featured) featured.hidden = !isDefault;
+
+        var resRows = syncItems(rows, isDefault);
+        syncItems(cards, isDefault);
+
+        listEl.hidden = activeLayout !== 'index' || resRows.listVisible === 0;
+        if (gridEl) gridEl.hidden = activeLayout !== 'cards' || resRows.listVisible === 0;
+        if (empty) empty.hidden = resRows.totalVisible > 0;
+      }
+
+      buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          activeSeries = button.getAttribute('data-series-filter') || 'all';
+          activeSub = 'all';
+          syncSeriesButtons();
+          apply();
+          syncUrl();
+        });
+      });
+
+      subBars.forEach(function (bar) {
+        var chips = Array.prototype.slice.call(bar.querySelectorAll('[data-sub-filter]'));
+        chips.forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            activeSub = chip.getAttribute('data-sub-filter') || 'all';
+            apply();
+            syncUrl();
+          });
+        });
+      });
+
+      layoutButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          activeLayout = button.getAttribute('data-posts-layout') || 'index';
+          layoutButtons.forEach(function (item) {
+            item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+          });
+          apply();
+        });
+      });
+
+      if (search) {
+        search.addEventListener('input', function () {
+          query = (search.value || '').trim().toLowerCase();
+          apply();
+        });
+      }
+
+      readFromUrl();
+      apply();
+    }
+
+    initPostsIndex();
+    if (!window.__postsIndexHooked) {
+      window.__postsIndexHooked = true;
+      document.addEventListener('astro:page-load', initPostsIndex);
+    }
+  })();
+</script>

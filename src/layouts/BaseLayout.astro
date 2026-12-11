@@ -1,0 +1,135 @@
+---
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import {
+  DEFAULT_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  jsonLdScript,
+  resolveSite,
+  type Alternates,
+} from '../lib/seo';
+
+interface Props {
+  title?: string;
+  description?: string;
+  locale?: 'zh' | 'en';
+  canonicalPath?: string;
+  alternates?: Alternates;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  forceLight?: boolean;
+  enableTransitions?: boolean;
+}
+
+const {
+  title = SITE_TITLE,
+  description = DEFAULT_DESCRIPTION,
+  canonicalPath,
+  alternates,
+  ogType = 'website',
+  jsonLd,
+  forceLight = false,
+  enableTransitions = false,
+} = Astro.props;
+
+const site = resolveSite(Astro.site);
+const currentPath = canonicalPath ?? Astro.url.pathname;
+const normalizedPath = currentPath.startsWith('/') ? currentPath : `/${currentPath}`;
+const canonical = new URL(normalizedPath, site).toString();
+
+const htmlLang = 'zh-CN';
+const ogLocale = 'zh_CN';
+
+const gaMeasurementId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+const gscVerification = import.meta.env.PUBLIC_GSC_VERIFICATION;
+
+const jsonLdBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+
+const hreflangEntries = alternates?.zh
+  ? [{ hreflang: 'zh-CN', href: new URL(alternates.zh, site).toString() }]
+  : [];
+---
+
+<!doctype html>
+<html lang={htmlLang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#f4f4f2" />
+    {enableTransitions && <ClientRouter />}
+
+    <link rel="canonical" href={canonical} />
+    {hreflangEntries.map((entry) => (
+      <link rel="alternate" hreflang={entry.hreflang} href={entry.href} />
+    ))}
+
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={ogLocale} />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:url" content={canonical} />
+
+    {gscVerification && <meta name="google-site-verification" content={gscVerification} />}
+
+    <link rel="icon" type="image/svg+xml" href="/images/avatar-demo.svg" />
+    <link rel="apple-touch-icon" href="/images/avatar-demo.svg" />
+
+    {forceLight ? (
+      <script is:inline>
+        document.documentElement.classList.remove('dark');
+      </script>
+    ) : (
+      <script is:inline>
+        (function () {
+          function applyTheme() {
+            try {
+              var saved = localStorage.getItem('elsewhere-theme');
+              var dark = saved === 'night';
+              document.documentElement.classList.toggle('dark', dark);
+            } catch (e) {}
+          }
+          applyTheme();
+          if (!window.__elsewhereThemeHooked) {
+            window.__elsewhereThemeHooked = true;
+            document.addEventListener('astro:after-swap', applyTheme);
+          }
+        })();
+      </script>
+    )}
+
+    {jsonLdBlocks.map((block) => (
+      <script is:inline type="application/ld+json" set:html={jsonLdScript(block)} />
+    ))}
+
+    {gaMeasurementId && (
+      <>
+        <script
+          is:inline
+          async
+          src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+        />
+        <script is:inline define:vars={{ gaMeasurementId }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() {
+            window.dataLayer.push(arguments);
+          }
+          gtag('js', new Date());
+          gtag('config', gaMeasurementId);
+        </script>
+      </>
+    )}
+  </head>
+  <body class="overflow-x-hidden">
+    <slot />
+  </body>
+</html>

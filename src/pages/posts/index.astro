@@ -1,0 +1,9 @@
+---
+import PostsIndexView from '../../layouts/pages/PostsIndexView.astro';
+import { getArticlesGroupedBySeries } from '../../lib/content';
+
+const groups = await getArticlesGroupedBySeries('zh');
+const total = groups.reduce((sum, group) => sum + group.articles.length, 0);
+---
+
+<PostsIndexView locale="zh" groups={groups} total={total} />

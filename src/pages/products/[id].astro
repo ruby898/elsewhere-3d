@@ -1,0 +1,21 @@
+---
+import ProductView from '../../layouts/pages/ProductView.astro';
+import type { ProductEntry } from '../../lib/content';
+import { getProducts } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const products = await getProducts();
+  return products.map((entry) => ({
+    params: { id: entry.id },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: ProductEntry;
+}
+
+const { entry } = Astro.props;
+---
+
+<ProductView locale="zh" entry={entry} />

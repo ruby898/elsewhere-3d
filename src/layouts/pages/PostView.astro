@@ -1,0 +1,729 @@
+---
+import { render } from 'astro:content';
+import ReadingLayout from '../ReadingLayout.astro';
+import type { ArticleEntry, Locale } from '../../lib/content';
+import {
+  articleHref,
+  formatDate,
+  getArticlesByLocale,
+  seriesMeta,
+} from '../../lib/content';
+import { UI } from '../../lib/i18n';
+import {
+  bilingualAlternates,
+  blogPostingJsonLd,
+  breadcrumbJsonLd,
+  postPath,
+  postsIndexPath,
+} from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+  entry: ArticleEntry;
+  counterpart: ArticleEntry | undefined;
+}
+
+const { locale, entry, counterpart } = Astro.props;
+const DOMAIN_VAR: Record<ArticleEntry['data']['series'], string> = {
+  product: 'var(--domain-product)',
+  ai: 'var(--domain-ai)',
+  'self-media': 'var(--domain-media)',
+};
+const seriesAccent = DOMAIN_VAR[entry.data.series];
+const copy = UI[locale];
+const series = seriesMeta(entry.data.series);
+const localeArticles = await getArticlesByLocale(locale);
+const seriesArticles = localeArticles
+  .filter(
+    (item) =>
+      item.data.series === entry.data.series &&
+      (!entry.data.subSeries || item.data.subSeries === entry.data.subSeries),
+  )
+  .sort((a, b) => b.data.date.localeCompare(a.data.date));
+
+const { Content, headings } = await render(entry);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const otherLocale: Locale = locale === 'zh' ? 'en' : 'zh';
+const otherPostHref = counterpart
+  ? articleHref(otherLocale, counterpart.data.slugKey)
+  : postsIndexPath(otherLocale);
+
+const canonical = postPath(locale, entry.data.slugKey);
+const seriesIndexHref = `${postsIndexPath(locale)}?series=${encodeURIComponent(entry.data.series)}`;
+const subSeriesIndexHref = entry.data.subSeries
+  ? `${seriesIndexHref}&sub=${encodeURIComponent(entry.data.subSeries)}`
+  : seriesIndexHref;
+const alternates = bilingualAlternates(
+  postPath('zh', entry.data.slugKey),
+  postPath('en', entry.data.slugKey),
+);
+
+const jsonLd = [
+  blogPostingJsonLd({
+    title: entry.data.title,
+    description: entry.data.summary,
+    date: entry.data.date,
+    url: canonical,
+    locale,
+    tags: entry.data.tags,
+    section: series.title[locale],
+  }),
+  breadcrumbJsonLd([
+    { name: copy.breadcrumb.home, path: '/' },
+    { name: copy.breadcrumb.posts, path: postsIndexPath(locale) },
+    { name: entry.data.title, path: canonical },
+  ]),
+];
+---
+
+<ReadingLayout
+  locale={locale}
+  title={`${entry.data.title} · ${copy.brand}`}
+  description={entry.data.summary}
+  canonicalPath={canonical}
+  alternates={alternates}
+  ogType="article"
+  jsonLd={jsonLd}
+  active="posts"
+  alternateHref={otherPostHref}
+>
+  <div
+    class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start"
+    style={`--series-accent:${seriesAccent}`}
+  >
+    <div class="min-w-0">
+      <nav aria-label="Breadcrumb" class="text-xs text-[var(--ink-secondary)]">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li>
+            <a class="transition hover:text-[var(--ink-primary)]" href={postsIndexPath(locale)}>
+              {copy.breadcrumb.posts}
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <a class="transition hover:text-[var(--ink-primary)]" href={seriesIndexHref}>
+              {series.title[locale]}
+            </a>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li class="max-w-[18rem] truncate text-[var(--ink-primary)]" aria-current="page">
+            {entry.data.title}
+          </li>
+        </ol>
+      </nav>
+
+      <!-- Editorial Monograph Paper Sheet -->
+      <article class="relative mt-5 overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)]">
+        <!-- Monograph Header -->
+        <header class="border-b border-[var(--border-soft)] px-6 pb-7 pt-7 sm:px-9 sm:pt-9">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <a
+              href={subSeriesIndexHref}
+              class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium transition hover:opacity-85"
+              style={`background:color-mix(in srgb, ${seriesAccent} 10%, transparent);color:${seriesAccent}`}
+            >
+              <span class="h-1.5 w-1.5 rounded-full" style={`background:${seriesAccent}`} aria-hidden="true" />
+              <span>{series.title[locale]}</span>
+              {entry.data.subSeries && (
+                <>
+                  <span aria-hidden="true" class="opacity-45">/</span>
+                  <span>{entry.data.subSeries}</span>
+                </>
+              )}
+            </a>
+
+            <div class="flex items-center gap-2 font-mono text-[11.5px] tabular-nums text-[var(--ink-secondary)]">
+              <time datetime={entry.data.date} class="text-[var(--ink-primary)]">
+                {formatDate(entry.data.date, locale)}
+              </time>
+              <span aria-hidden="true" class="opacity-40">·</span>
+              <span>{entry.data.readTime}</span>
+            </div>
+          </div>
+
+          <h1 class="mt-4 font-serif-cn text-[1.85rem] font-semibold leading-[1.28] tracking-tight sm:text-[2.35rem]">
+            {entry.data.title}
+          </h1>
+
+          <!-- Lead summary callout -->
+          <p
+            class="mt-5 rounded-r-xl border-l-2 bg-[var(--bg-paper)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--ink-body)]"
+            style={`border-left-color:${seriesAccent}`}
+          >
+            {entry.data.summary}
+          </p>
+
+          <div class="mt-5 flex flex-wrap gap-1.5">
+            {entry.data.tags.map((tag) => (
+              <span class="rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] px-2.5 py-0.5 text-[11px] text-[var(--ink-secondary)]">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        </header>
+
+        <!-- Article Body -->
+        <div class="px-6 pb-9 pt-7 sm:px-9 sm:pb-11 sm:pt-9">
+          <div class="prose-elsewhere text-[var(--ink-primary)]">
+            <Content />
+          </div>
+
+          <div class="mt-12 border-t border-[var(--border-soft)] pt-6">
+            <a
+              href={seriesIndexHref}
+              data-back-to-posts={entry.data.series}
+              class="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-action)] transition hover:opacity-80"
+            >
+              <span aria-hidden="true">←</span>
+              {copy.post.backToPosts}
+            </a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Right Sticky Reading Sidebar (Independently Scrollable TOC + Series Guide) -->
+    <aside class="post-sidebar-scroll hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+      <div class="space-y-4 pb-4">
+        {tocHeadings.length > 0 && (
+          <nav
+            aria-label={locale === 'zh' ? '文章目录' : 'Table of contents'}
+            class="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-4"
+          >
+            <div class="text-[11px] font-medium tracking-wider text-[var(--ink-secondary)]">
+              {locale === 'zh' ? '本篇目录' : 'On this page'}
+            </div>
+            <ul class="mt-3 space-y-1.5 border-l border-[var(--border-soft)]" id="post-toc-list">
+              {tocHeadings.map((h) => (
+                <li>
+                  <a
+                    href={`#${h.slug}`}
+                    data-toc-link={h.slug}
+                    class:list={[
+                      'toc-link -ml-px flex items-baseline gap-1.5 border-l-2 border-transparent py-0.5 leading-snug text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]',
+                      h.depth === 3 ? 'pl-5 text-[11.5px]' : 'pl-3 text-[12px]',
+                    ]}
+                  >
+                    <span class="truncate">{h.text}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        {seriesArticles.length > 1 && (
+          <nav
+            aria-label={series.title[locale]}
+            class="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-4"
+          >
+            <div class="flex items-center justify-between gap-2 text-[11px] font-medium" style={`color:${seriesAccent}`}>
+              <span class="inline-flex items-center gap-1.5 truncate">
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full" style={`background:${seriesAccent}`} aria-hidden="true" />
+                <span class="truncate">{entry.data.subSeries ?? series.title[locale]}</span>
+              </span>
+              <span class="shrink-0 font-mono text-[10px] opacity-65">{seriesArticles.length}</span>
+            </div>
+            <ol class="mt-3 space-y-2.5 text-xs">
+              {seriesArticles.map((item, idx) => {
+                const isCurrent = item.id === entry.id;
+                return (
+                  <li>
+                    <a
+                      href={articleHref(locale, item.data.slugKey)}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      class:list={[
+                        'flex items-baseline gap-2 leading-snug transition',
+                        isCurrent
+                          ? 'font-semibold text-[var(--ink-primary)]'
+                          : 'text-[var(--ink-secondary)] hover:text-[var(--accent-action)]',
+                      ]}
+                    >
+                      <span
+                        class="shrink-0 font-mono text-[10.5px]"
+                        style={isCurrent ? `color:${seriesAccent}` : 'color:var(--ink-faint)'}
+                      >
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span class="line-clamp-2">{item.data.title}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
+      </div>
+    </aside>
+  </div>
+</ReadingLayout>
+
+<style>
+  .post-sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .post-sidebar-scroll:hover {
+    scrollbar-color: rgba(120, 120, 114, 0.35) transparent;
+  }
+  .post-sidebar-scroll::-webkit-scrollbar {
+    width: 4px;
+  }
+  .post-sidebar-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+  }
+  .post-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+    background: rgba(120, 120, 114, 0.32);
+  }
+
+  .toc-link.is-active {
+    border-left-color: var(--accent-action);
+    color: var(--ink-primary);
+    font-weight: 600;
+  }
+  .toc-link.is-active .toc-num {
+    color: var(--accent-action);
+    opacity: 1;
+  }
+
+  .prose-elsewhere :global(p) {
+    margin: 1.15rem 0;
+    font-size: 1rem;
+    line-height: 1.95;
+    letter-spacing: 0.01em;
+  }
+
+  .prose-elsewhere :global(h2) {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 2.85rem 0 1.05rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--border-soft);
+    scroll-margin-top: 5.5rem;
+    font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, serif;
+    font-size: 1.42rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+
+  .prose-elsewhere :global(h2::before) {
+    content: '';
+    width: 3px;
+    height: 1.05em;
+    border-radius: 999px;
+    background: var(--series-accent, var(--accent-action));
+    opacity: 0.85;
+    flex-shrink: 0;
+  }
+
+  .prose-elsewhere :global(h3) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 2rem 0 0.75rem;
+    scroll-margin-top: 5.5rem;
+    font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, serif;
+    font-size: 1.14rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .prose-elsewhere :global(h3::before) {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--series-accent, var(--accent-action));
+    opacity: 0.75;
+    flex-shrink: 0;
+  }
+
+  .prose-elsewhere :global(strong) {
+    font-weight: 650;
+    color: var(--ink-primary);
+    background: linear-gradient(
+      transparent 66%,
+      color-mix(in srgb, var(--series-accent, var(--accent-action)) 14%, transparent) 66%
+    );
+    padding: 0 2px;
+    border-radius: 2px;
+  }
+
+  .prose-elsewhere :global(a) {
+    color: var(--accent-action);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent-action) 45%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
+  .prose-elsewhere :global(ul:not(.contains-task-list)),
+  .prose-elsewhere :global(ol) {
+    margin: 1.1rem 0;
+    padding-left: 1.35rem;
+    font-size: 0.98rem;
+    line-height: 1.9;
+  }
+
+  .prose-elsewhere :global(ul:not(.contains-task-list) li),
+  .prose-elsewhere :global(ol li) {
+    margin: 0.45rem 0;
+  }
+
+  .prose-elsewhere :global(li::marker) {
+    color: var(--series-accent, var(--accent-action));
+  }
+
+  /* Interactive Checklist styling */
+  .prose-elsewhere :global(ul.contains-task-list) {
+    list-style: none;
+    padding: 0;
+    margin: 1.35rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .prose-elsewhere :global(li.task-list-item) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 0.85rem;
+    border: 1px solid var(--border-soft);
+    background: var(--bg-paper);
+    font-size: 0.94rem;
+    line-height: 1.65;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
+  }
+
+  .prose-elsewhere :global(li.task-list-item:hover) {
+    border-color: var(--accent-action-border);
+  }
+
+  .prose-elsewhere :global(li.task-list-item.is-checked) {
+    background: var(--accent-action-soft);
+    border-color: var(--accent-action-border);
+    color: var(--ink-secondary);
+    text-decoration: line-through;
+  }
+
+  .prose-elsewhere :global(li.task-list-item input[type='checkbox']) {
+    margin-top: 0.32rem;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    accent-color: var(--accent-action);
+    cursor: pointer;
+  }
+
+  .prose-elsewhere :global(blockquote) {
+    position: relative;
+    margin: 1.6rem 0;
+    padding: 1rem 1.25rem;
+    border-left: 3px solid var(--series-accent, var(--accent-action));
+    border-radius: 0 0.9rem 0.9rem 0;
+    background: var(--bg-paper);
+    color: var(--ink-body);
+  }
+
+  .prose-elsewhere :global(blockquote p) {
+    margin: 0.3rem 0;
+    font-size: 0.96rem;
+  }
+
+  .prose-elsewhere :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1.5rem auto;
+    border-radius: 0.9rem;
+    border: 1px solid var(--border-soft);
+    box-shadow: 0 8px 28px -18px rgba(0, 0, 0, 0.16);
+  }
+
+  .prose-elsewhere :global(code) {
+    border-radius: 0.35rem;
+    background: var(--bg-subtle);
+    padding: 0.14rem 0.38rem;
+    font-size: 0.86em;
+  }
+
+  .prose-elsewhere :global(.code-block-wrap) {
+    position: relative;
+    margin: 1.5rem 0;
+  }
+
+  .prose-elsewhere :global(pre) {
+    margin: 0;
+    overflow-x: auto;
+    border-radius: 1rem;
+    border: 1px solid var(--border-soft);
+    background: #181816;
+    padding: 1.15rem 1.25rem;
+    color: #f0efe9;
+    font-size: 0.84rem;
+    line-height: 1.7;
+  }
+
+  .prose-elsewhere :global(pre code) {
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .prose-elsewhere :global(.code-copy-btn) {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #d4d3cc;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+
+  .prose-elsewhere :global(.code-copy-btn:hover) {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+  }
+
+  .prose-elsewhere :global(.code-copy-btn.is-copied) {
+    color: #6ec4a7;
+    border-color: rgba(110, 196, 167, 0.45);
+  }
+
+  /* Refined Editorial Table */
+  .prose-elsewhere :global(table) {
+    width: 100%;
+    margin: 1.6rem 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 0.95rem;
+    overflow: hidden;
+    font-size: 0.9rem;
+    display: table;
+  }
+
+  .prose-elsewhere :global(thead th) {
+    background: var(--bg-paper);
+    color: var(--ink-secondary);
+    font-weight: 600;
+    font-size: 0.82rem;
+    padding: 0.7rem 0.9rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .prose-elsewhere :global(tbody td) {
+    padding: 0.72rem 0.9rem;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: top;
+  }
+
+  .prose-elsewhere :global(tbody tr:last-child td) {
+    border-bottom: none;
+  }
+
+  .prose-elsewhere :global(tbody tr:hover td) {
+    background: var(--accent-action-hover);
+  }
+
+  .prose-elsewhere :global(hr) {
+    margin: 2.5rem 0;
+    border: 0;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .prose-elsewhere :global(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.95rem;
+    border: 1px solid var(--border-soft);
+  }
+
+  @media (max-width: 640px) {
+    .prose-elsewhere :global(table) {
+      display: block;
+      overflow-x: auto;
+    }
+  }
+</style>
+
+<script is:inline define:vars={{ locale }}>
+  (function () {
+    window.__elsewherePostLocale = locale;
+
+    function initPostEnhancements() {
+      var bar = document.getElementById('reading-progress-bar');
+      var article = document.querySelector('.prose-elsewhere');
+      var curLocale = window.__elsewherePostLocale || 'zh';
+
+      // Reset progress bar when navigating away from article pages
+      if (!article) {
+        if (bar) bar.style.width = '0%';
+        return;
+      }
+
+      function updateProgress() {
+        var b = document.getElementById('reading-progress-bar');
+        if (!b || !document.querySelector('.prose-elsewhere')) {
+          if (b) b.style.width = '0%';
+          return;
+        }
+        var doc = document.documentElement;
+        var max = doc.scrollHeight - window.innerHeight;
+        var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+        b.style.width = pct.toFixed(2) + '%';
+      }
+
+      if (window.__postScrollHandler) {
+        window.removeEventListener('scroll', window.__postScrollHandler);
+        window.removeEventListener('resize', window.__postScrollHandler);
+      }
+      var ticking = false;
+      window.__postScrollHandler = function () {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(function () {
+            updateProgress();
+            ticking = false;
+          });
+        }
+      };
+      window.addEventListener('scroll', window.__postScrollHandler, { passive: true });
+      window.addEventListener('resize', window.__postScrollHandler, { passive: true });
+      updateProgress();
+
+      // Make markdown checklists interactively checkable with zero layout shift
+      article.querySelectorAll('ul.contains-task-list').forEach(function (list) {
+        if (list.dataset.enhanced === '1') return;
+        list.dataset.enhanced = '1';
+        var items = Array.prototype.slice.call(list.querySelectorAll('li.task-list-item'));
+        items.forEach(function (li) {
+          var cb = li.querySelector('input[type="checkbox"]');
+          if (!cb) return;
+          cb.disabled = false;
+          cb.addEventListener('change', function () {
+            li.classList.toggle('is-checked', cb.checked);
+          });
+          li.addEventListener('click', function (e) {
+            if (e.target === cb) return;
+            cb.checked = !cb.checked;
+            li.classList.toggle('is-checked', cb.checked);
+          });
+        });
+      });
+
+      // Add icon-only copy buttons to code blocks
+      var copyIconSvg =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+      var checkIconSvg =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+      article.querySelectorAll('pre').forEach(function (pre) {
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrap')) return;
+        var wrap = document.createElement('div');
+        wrap.className = 'code-block-wrap';
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy-btn';
+        var copyLabel = curLocale === 'zh' ? '复制代码' : 'Copy code';
+        var copiedLabel = curLocale === 'zh' ? '已复制' : 'Copied';
+        btn.setAttribute('aria-label', copyLabel);
+        btn.setAttribute('title', copyLabel);
+        btn.innerHTML = copyIconSvg;
+        btn.addEventListener('click', function () {
+          var codeText = pre.innerText || pre.textContent || '';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(codeText).catch(function () {});
+          }
+          btn.innerHTML = checkIconSvg;
+          btn.classList.add('is-copied');
+          btn.setAttribute('aria-label', copiedLabel);
+          btn.setAttribute('title', copiedLabel);
+          setTimeout(function () {
+            btn.innerHTML = copyIconSvg;
+            btn.classList.remove('is-copied');
+            btn.setAttribute('aria-label', copyLabel);
+            btn.setAttribute('title', copyLabel);
+          }, 1600);
+        });
+        wrap.appendChild(btn);
+      });
+
+      // Preserve active sub-series filter on the back link when returning to the same series
+      var backLink = document.querySelector('[data-back-to-posts]');
+      if (backLink) {
+        try {
+          var savedRaw = sessionStorage.getItem('elsewhere:posts-filter');
+          if (savedRaw) {
+            var saved = JSON.parse(savedRaw);
+            var postSeries = backLink.getAttribute('data-back-to-posts');
+            if (saved && saved.series === postSeries && saved.sub && saved.sub !== 'all') {
+              var backUrl = new URL(backLink.getAttribute('href') || '/posts/', window.location.origin);
+              backUrl.searchParams.set('series', postSeries);
+              backUrl.searchParams.set('sub', saved.sub);
+              backLink.setAttribute('href', backUrl.pathname + backUrl.search);
+            }
+          }
+        } catch (_e) {}
+      }
+
+      // TOC Scroll-spy
+      var tocLinks = Array.prototype.slice.call(document.querySelectorAll('[data-toc-link]'));
+      if (tocLinks.length > 0 && 'IntersectionObserver' in window) {
+        if (window.__postTocObserver) window.__postTocObserver.disconnect();
+        var headingEls = tocLinks
+          .map(function (link) {
+            return document.getElementById(link.getAttribute('data-toc-link') || '');
+          })
+          .filter(Boolean);
+
+        function setActive(slug) {
+          tocLinks.forEach(function (link) {
+            link.classList.toggle('is-active', link.getAttribute('data-toc-link') === slug);
+          });
+        }
+
+        if (headingEls[0]) setActive(headingEls[0].id);
+
+        window.__postTocObserver = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                setActive(entry.target.id);
+              }
+            });
+          },
+          { rootMargin: '-84px 0px -65% 0px', threshold: 0 },
+        );
+
+        headingEls.forEach(function (el) {
+          window.__postTocObserver.observe(el);
+        });
+      }
+    }
+
+    initPostEnhancements();
+    if (!window.__postEnhancementsHooked) {
+      window.__postEnhancementsHooked = true;
+      document.addEventListener('astro:page-load', initPostEnhancements);
+    }
+  })();
+</script>

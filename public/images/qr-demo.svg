@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="title desc">
+  <title id="title">Demo QR placeholder</title>
+  <desc id="desc">Decorative placeholder that should be replaced with your own QR code</desc>
+  <rect width="240" height="240" rx="24" fill="#fff"/>
+  <g fill="#203d36">
+    <path d="M24 24h64v64H24zm12 12v40h40V36zM152 24h64v64h-64zm12 12v40h40V36zM24 152h64v64H24zm12 12v40h40v-40z"/>
+    <path d="M48 48h16v16H48zm128 0h16v16h-16zM48 176h16v16H48zM108 28h20v20h-20zm0 32h20v20h-20zm-8 44h24v20h-24zm36 4h20v20h-20zm28-4h20v20h-20zm32 4h20v20h-20zm-96 32h20v20h-20zm32 0h52v20h-52zm64 0h20v44h-20zm-92 32h20v44h-20zm32 4h20v20h-20zm32-4h20v20h-20zm-32 28h52v16h-52z"/>
+  </g>
+  <rect x="66" y="103" width="108" height="34" rx="17" fill="#f5eee4" stroke="#d8c5ac"/>
+  <text x="120" y="125" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#5c5146">DEMO QR</text>
+</svg>

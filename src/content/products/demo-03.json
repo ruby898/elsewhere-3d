@@ -1,0 +1,19 @@
+{
+  "id": "demo-03",
+  "code": "03",
+  "type": "web",
+  "status": "launched",
+  "plotIndex": 2,
+  "name": { "zh": "竹简阅读器", "en": "Bamboo Notes Reader" },
+  "tagline": { "zh": "将 Markdown 笔记整理成舒适的静态阅读站。", "en": "A comfortable static reading site for Markdown notes." },
+  "description": { "zh": "以内容集合、自动路由和静态部署组织长期写作的演示项目。", "en": "A demo project for long-term writing with content collections, automatic routes, and static deployment." },
+  "techStack": ["Astro Content", "Markdown", "Static Hosting"],
+  "highlights": [
+    { "zh": "内容集合校验与自动路由", "en": "Validated content collections and automatic routes" },
+    { "zh": "SEO、RSS 与站点地图开箱即用", "en": "SEO, RSS, and sitemap included" }
+  ],
+  "timeline": [{ "version": "v1.0", "note": { "zh": "开放静态部署模板", "en": "Released the static deployment template" } }],
+  "relatedArticleSlug": "demo-markdown-deploy",
+  "screenshots": ["/images/products/demo-03/01-library.svg", "/images/products/demo-03/02-article.svg"],
+  "accentColor": "#d14d41"
+}

@@ -1,0 +1,674 @@
+---
+import ReadingLayout from '../ReadingLayout.astro';
+import type { Locale, ProductEntry } from '../../lib/content';
+import { getProducts, productHref } from '../../lib/content';
+import { UI } from '../../lib/i18n';
+import {
+  bilingualAlternates,
+  breadcrumbJsonLd,
+  productPath,
+  productsIndexPath,
+  softwareApplicationJsonLd,
+} from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+  entry: ProductEntry;
+}
+
+const { locale, entry } = Astro.props;
+const copy = UI[locale];
+const otherLocale: Locale = locale === 'zh' ? 'en' : 'zh';
+
+const statusStyle: Record<ProductEntry['data']['status'], { color: string; bg: string }> = {
+  launched: { color: 'var(--status-live)', bg: 'var(--status-live-soft)' },
+  incubating: { color: 'var(--status-wip)', bg: 'var(--status-wip-soft)' },
+  archived: { color: 'var(--status-archived)', bg: 'var(--status-archived-soft)' },
+};
+const productAccent = 'var(--accent-action)';
+
+const category = entry.data.type === 'miniprogram' ? 'ProductivityApplication' : 'WebApplication';
+const operatingSystem =
+  entry.data.type === 'miniprogram'
+    ? 'WeChat Mini-Program'
+    : entry.data.type === 'app'
+      ? 'iOS, Android'
+      : 'Web browser';
+
+const allProducts = await getProducts();
+const currentIndex = allProducts.findIndex((p) => p.id === entry.id);
+const prevProduct = currentIndex > 0 ? allProducts[currentIndex - 1] : undefined;
+const nextProduct =
+  currentIndex >= 0 && currentIndex < allProducts.length - 1
+    ? allProducts[currentIndex + 1]
+    : undefined;
+
+const latestVersion = entry.data.timeline[entry.data.timeline.length - 1]?.version ?? 'v1.0';
+
+const detailProduct = {
+  code: entry.data.code,
+  typeLabel: copy.products.types[entry.data.type],
+  statusLabel: copy.products.statuses[entry.data.status],
+  statusColor: statusStyle[entry.data.status].color,
+  name: entry.data.name[locale],
+  tagline: entry.data.tagline[locale],
+  techStack: entry.data.techStack,
+  highlights: entry.data.highlights.map((h) => h[locale]),
+  timeline: entry.data.timeline.map((t) => ({ version: t.version, note: t.note[locale] })),
+  latestVersion,
+  screenshots: entry.data.screenshots ?? [],
+  accentColor: productAccent,
+};
+
+const canonical = productPath(locale, entry.id);
+const alternates = bilingualAlternates(
+  productPath('zh', entry.id),
+  productPath('en', entry.id),
+);
+
+const jsonLd = [
+  softwareApplicationJsonLd({
+    name: entry.data.name[locale],
+    description: entry.data.description[locale],
+    url: canonical,
+    locale,
+    category,
+    operatingSystem,
+    status: entry.data.status,
+  }),
+  breadcrumbJsonLd([
+    { name: copy.breadcrumb.home, path: '/' },
+    { name: copy.breadcrumb.products, path: productsIndexPath(locale) },
+    { name: entry.data.name[locale], path: canonical },
+  ]),
+];
+---
+
+<ReadingLayout
+  locale={locale}
+  title={`${entry.data.name[locale]} · ${copy.brand}`}
+  description={entry.data.tagline[locale]}
+  canonicalPath={canonical}
+  alternates={alternates}
+  ogType="article"
+  jsonLd={jsonLd}
+  active="products"
+  alternateHref={productPath(otherLocale, entry.id)}
+>
+  <nav aria-label="Breadcrumb" class="text-xs text-[var(--ink-secondary)]">
+    <ol class="flex flex-wrap items-center gap-1.5">
+      <li>
+        <a class="transition hover:text-[var(--ink-primary)]" href={productsIndexPath(locale)}>
+          {copy.breadcrumb.products}
+        </a>
+      </li>
+      <li aria-hidden="true">/</li>
+      <li class="max-w-[16rem] truncate text-[var(--ink-primary)]" aria-current="page">
+        {entry.data.code} {entry.data.name[locale]}
+      </li>
+    </ol>
+  </nav>
+
+  <section class="relative mt-6 overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-6 sm:p-8">
+    <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] text-[var(--ink-secondary)]">
+          <span class="font-mono font-medium tabular-nums text-[var(--accent-action)]">{entry.data.code}</span>
+          <span>{copy.products.types[entry.data.type]}</span>
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-medium"
+            style={`background:${statusStyle[entry.data.status].bg};color:${statusStyle[entry.data.status].color}`}
+          >
+            <span class="h-1.5 w-1.5 rounded-full" style={`background:${statusStyle[entry.data.status].color}`} aria-hidden="true" />
+            {copy.products.statuses[entry.data.status]}
+          </span>
+        </div>
+
+        <h1 class="mt-4 font-serif-cn text-[1.9rem] font-semibold leading-tight tracking-tight sm:text-[2.45rem]">
+          {entry.data.name[locale]}
+        </h1>
+        <p class="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-[var(--ink-secondary)]">
+          {entry.data.tagline[locale]}
+        </p>
+
+        <div class="mt-7 border-t border-[var(--border-soft)] pt-6">
+          <h2 class="text-xs font-medium tracking-wide text-[var(--ink-secondary)]">
+            {copy.product.overview}
+          </h2>
+          <p class="mt-3 text-[15px] leading-[1.9] text-[var(--ink-primary)]">
+            {entry.data.description[locale]}
+          </p>
+        </div>
+
+        <div class="mt-8 border-t border-[var(--border-soft)] pt-6">
+          <h2 class="font-serif-cn text-lg font-semibold">{copy.product.highlights}</h2>
+          <ul class="mt-3.5 space-y-2.5">
+            {entry.data.highlights.map((highlight, index) => (
+              <li class="flex items-baseline gap-3 text-[14px] leading-relaxed text-[var(--ink-primary)]">
+                <span class="font-mono text-[11px] text-[var(--accent-action)]">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span>{highlight[locale]}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="mt-8 border-t border-[var(--border-soft)] pt-6">
+          <h2 class="font-serif-cn text-lg font-semibold">{copy.product.techStack}</h2>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {entry.data.techStack.map((tech) => (
+              <span class="rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] px-3 py-1 text-xs text-[var(--ink-secondary)]">
+                {tech}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div class="mt-8 border-t border-[var(--border-soft)] pt-6">
+          <h2 class="font-serif-cn text-lg font-semibold">{copy.product.timeline}</h2>
+          <ol class="mt-4 space-y-0">
+            {entry.data.timeline.map((item, index) => (
+              <li class="relative flex gap-4 pb-6 last:pb-0">
+                {index < entry.data.timeline.length - 1 && (
+                  <span class="absolute left-[4.5px] top-3 h-full w-px bg-[var(--border-soft)]" aria-hidden="true" />
+                )}
+                <span
+                  class="relative mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-[var(--bg-card)] bg-[var(--accent-action)]"
+                  aria-hidden="true"
+                />
+                <div>
+                  <div class="font-mono text-xs tracking-wide text-[var(--ink-secondary)]">{item.version}</div>
+                  <p class="mt-0.5 text-sm leading-relaxed text-[var(--ink-primary)]">{item.note[locale]}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+
+      <!-- Right Interface Carousel Frame + Colophon Specs -->
+      <aside class="space-y-5 lg:sticky lg:top-20">
+        <div class="mx-auto w-full max-w-[16rem] lg:max-w-none">
+          <div class="overflow-hidden rounded-[1.5rem] border border-[var(--border-soft)] bg-[var(--bg-paper)] p-2">
+            <div
+              id="detail-screen-wrap"
+              class="group/dscreen relative aspect-[9/19] overflow-hidden rounded-[1.15rem] border border-[var(--border-soft)] bg-[var(--bg-card)]"
+            >
+              <div id="detail-screen" class="h-full w-full"></div>
+              <button
+                type="button"
+                id="detail-prev-slide"
+                aria-label={locale === 'zh' ? '上一张预览图' : 'Previous screen'}
+                class="absolute left-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-card)]/90 text-xs text-[var(--ink-primary)] opacity-85 shadow-sm backdrop-blur-sm transition hover:scale-105 hover:opacity-100 focus:outline-none sm:opacity-0 sm:group-hover/dscreen:opacity-95"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                id="detail-next-slide"
+                aria-label={locale === 'zh' ? '下一张预览图' : 'Next screen'}
+                class="absolute right-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-card)]/90 text-xs text-[var(--ink-primary)] opacity-85 shadow-sm backdrop-blur-sm transition hover:scale-105 hover:opacity-100 focus:outline-none sm:opacity-0 sm:group-hover/dscreen:opacity-95"
+              >
+                ›
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between px-2">
+            <div id="detail-screen-dots" class="flex items-center gap-1.5"></div>
+            <span id="detail-slide-counter" class="font-mono text-[10.5px] tabular-nums text-[var(--ink-secondary)]">
+              1 / 3
+            </span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Previous / Next Product Navigation -->
+  <nav
+    aria-label={locale === 'zh' ? '作品切换' : 'Product navigation'}
+    class="mt-7 grid gap-3 sm:grid-cols-2"
+  >
+    {prevProduct ? (
+      <a
+        href={productHref(locale, prevProduct.id)}
+        class="group flex items-center justify-between rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-3.5 transition hover:-translate-y-0.5 hover:border-[var(--ink-primary)]/25 active:scale-[0.99]"
+      >
+        <div>
+          <div class="text-[11px] text-[var(--ink-secondary)]">← {locale === 'zh' ? '上一个作品' : 'Previous'}</div>
+          <div class="mt-0.5 font-serif-cn text-sm font-semibold group-hover:text-[var(--accent-action)]">
+            {prevProduct.data.code} {prevProduct.data.name[locale]}
+          </div>
+        </div>
+      </a>
+    ) : (
+      <a
+        href={productsIndexPath(locale)}
+        class="inline-flex items-center gap-1.5 self-center text-sm font-medium text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
+      >
+        <span aria-hidden="true">←</span>
+        {copy.product.backToProducts}
+      </a>
+    )}
+
+    {nextProduct && (
+      <a
+        href={productHref(locale, nextProduct.id)}
+        class="group flex items-center justify-end rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-4 py-3.5 text-right transition hover:-translate-y-0.5 hover:border-[var(--ink-primary)]/25 active:scale-[0.99]"
+      >
+        <div>
+          <div class="text-[11px] text-[var(--ink-secondary)]">{locale === 'zh' ? '下一个作品' : 'Next'} →</div>
+          <div class="mt-0.5 font-serif-cn text-sm font-semibold group-hover:text-[var(--accent-action)]">
+            {nextProduct.data.code} {nextProduct.data.name[locale]}
+          </div>
+        </div>
+      </a>
+    )}
+  </nav>
+
+  <div
+    id="detail-lightbox"
+    class="fixed inset-0 z-50 hidden flex-col items-center justify-center overscroll-contain bg-black/78 p-4 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+  >
+    <button
+      type="button"
+      id="detail-lightbox-close"
+      aria-label="Close"
+      class="absolute right-5 top-5 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/15 text-lg text-white transition hover:bg-white/25 focus:outline-none"
+    >
+      ×
+    </button>
+
+    <div class="relative flex w-full max-w-2xl items-center justify-center gap-3 sm:gap-6">
+      <button
+        type="button"
+        id="detail-lightbox-prev"
+        aria-label={locale === 'zh' ? '上一张' : 'Previous'}
+        class="z-10 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 text-lg text-white transition hover:bg-white/28 focus:outline-none"
+      >
+        ‹
+      </button>
+
+      <div id="detail-lightbox-body" class="flex items-center justify-center"></div>
+
+      <button
+        type="button"
+        id="detail-lightbox-next"
+        aria-label={locale === 'zh' ? '下一张' : 'Next'}
+        class="z-10 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 text-lg text-white transition hover:bg-white/28 focus:outline-none"
+      >
+        ›
+      </button>
+    </div>
+
+    <div class="mt-5 flex items-center gap-4">
+      <div id="detail-lightbox-dots" class="flex items-center gap-1.5"></div>
+      <span id="detail-lightbox-counter" class="font-mono text-xs tabular-nums text-white/75">1 / 3</span>
+    </div>
+  </div>
+</ReadingLayout>
+
+<style>
+  @keyframes detailSlideFade {
+    from {
+      opacity: 0.25;
+      transform: translateX(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  .detail-slide-animate {
+    animation: detailSlideFade 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+</style>
+
+<script is:inline define:vars={{ detailProduct, locale }}>
+  (function () {
+    window.__elsewhereDetailProduct = detailProduct;
+    window.__elsewhereDetailLocale = locale;
+
+    function initDetailCarousel() {
+      var item = window.__elsewhereDetailProduct;
+      var curLocale = window.__elsewhereDetailLocale || 'zh';
+      var screenEl = document.getElementById('detail-screen');
+      if (!item || !screenEl || screenEl.dataset.bound === '1') return;
+      screenEl.dataset.bound = '1';
+
+      var dotsEl = document.getElementById('detail-screen-dots');
+      var counterEl = document.getElementById('detail-slide-counter');
+      var prevBtn = document.getElementById('detail-prev-slide');
+      var nextBtn = document.getElementById('detail-next-slide');
+      var wrap = document.getElementById('detail-screen-wrap');
+      var lb = document.getElementById('detail-lightbox');
+      var lbBody = document.getElementById('detail-lightbox-body');
+      var lbClose = document.getElementById('detail-lightbox-close');
+      var lbPrev = document.getElementById('detail-lightbox-prev');
+      var lbNext = document.getElementById('detail-lightbox-next');
+      var lbDots = document.getElementById('detail-lightbox-dots');
+      var lbCounter = document.getElementById('detail-lightbox-counter');
+
+      var idx = 0;
+      var total = item.screenshots && item.screenshots.length > 0 ? item.screenshots.length : 3;
+
+      function esc(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function buildMockHtml(slideIdx) {
+        if (slideIdx === 0) {
+          var hlPreview = item.highlights
+            .map(function (hl, i) {
+              var n = String(i + 1).padStart(2, '0');
+              return (
+                '<div class="rounded-xl border border-[var(--border-soft)] bg-[var(--bg-paper)] px-2.5 py-2 text-[10.5px] leading-snug text-[var(--ink-primary)]">' +
+                '<span class="mr-1.5 font-mono text-[9.5px]" style="color:' +
+                esc(item.accentColor) +
+                '">' +
+                n +
+                '</span>' +
+                esc(hl) +
+                '</div>'
+              );
+            })
+            .join('');
+          return (
+            '<div class="detail-slide-animate flex h-full flex-col justify-between">' +
+            '<div>' +
+            '<div class="px-3.5 pb-3 pt-3.5" style="background:linear-gradient(155deg, var(--accent-action-soft), transparent 78%)">' +
+            '<div class="flex items-center justify-end text-[10px] text-[var(--ink-secondary)]">' +
+            '<span>' +
+            esc(item.typeLabel) +
+            '</span></div>' +
+            '<div class="mt-2.5 flex items-center gap-2">' +
+            '<span class="h-2.5 w-2.5 rounded-full" style="background:' +
+            esc(item.accentColor) +
+            '"></span>' +
+            '<div class="font-serif-cn text-[15px] font-semibold text-[var(--ink-primary)]">' +
+            esc(item.name) +
+            '</div></div>' +
+            '<p class="mt-1.5 text-[11px] leading-relaxed text-[var(--ink-secondary)]">' +
+            esc(item.tagline) +
+            '</p></div>' +
+            '<div class="space-y-2 px-3.5 pt-2">' +
+            hlPreview +
+            '</div></div>' +
+            '<div class="mx-3.5 mb-3 flex items-center justify-between border-t border-[var(--border-soft)] pt-2.5 text-[10px] text-[var(--ink-secondary)]">' +
+            '<span class="font-mono">' +
+            esc(item.latestVersion) +
+            '</span><span style="color:' +
+            esc(item.statusColor) +
+            '">● ' +
+            esc(item.statusLabel) +
+            '</span></div></div>'
+          );
+        }
+        if (slideIdx === 1) {
+          var chips = item.techStack
+            .map(function (t) {
+              return (
+                '<div class="flex items-center justify-between rounded-xl border border-[var(--border-soft)] bg-[var(--bg-paper)] px-2.5 py-2 text-[10.5px]">' +
+                '<span class="text-[var(--ink-primary)]">' +
+                esc(t) +
+                '</span><span class="h-1.5 w-1.5 rounded-full" style="background:' +
+                esc(item.accentColor) +
+                '"></span></div>'
+              );
+            })
+            .join('');
+          return (
+            '<div class="detail-slide-animate flex h-full flex-col justify-between p-3.5">' +
+            '<div><div class="text-[10px] font-medium tracking-wider" style="color:' +
+            esc(item.accentColor) +
+            '">' +
+            (curLocale === 'zh' ? '架构与能力' : 'ARCHITECTURE') +
+            '</div><div class="mt-1 font-serif-cn text-[14px] font-semibold text-[var(--ink-primary)]">' +
+            esc(item.name) +
+            '</div><div class="mt-3.5 space-y-2">' +
+            chips +
+            '</div></div><div class="rounded-xl bg-[var(--accent-action-soft)] p-2.5 text-[10px] leading-relaxed text-[var(--ink-secondary)]">' +
+            esc(item.tagline) +
+            '</div></div>'
+          );
+        }
+        var steps = (item.timeline || [])
+          .map(function (t) {
+            return (
+              '<div class="relative border-l border-[var(--border-soft)] pl-3 pb-3 last:pb-0">' +
+              '<span class="absolute -left-[3.5px] top-1 h-1.5 w-1.5 rounded-full" style="background:' +
+              esc(item.accentColor) +
+              '"></span><div class="font-mono text-[10px] text-[var(--ink-secondary)]">' +
+              esc(t.version) +
+              '</div><div class="mt-0.5 text-[10.5px] leading-snug text-[var(--ink-primary)]">' +
+              esc(t.note) +
+              '</div></div>'
+            );
+          })
+          .join('');
+        return (
+          '<div class="detail-slide-animate flex h-full flex-col justify-between p-3.5">' +
+          '<div><div class="text-[10px] font-medium tracking-wider" style="color:' +
+          esc(item.accentColor) +
+          '">' +
+          (curLocale === 'zh' ? '版本演进' : 'RELEASES') +
+          '</div><div class="mt-1 font-serif-cn text-[14px] font-semibold text-[var(--ink-primary)]">' +
+          esc(item.name) +
+          '</div><div class="mt-4 pl-1">' +
+          steps +
+          '</div></div><div class="flex items-center justify-between border-t border-[var(--border-soft)] pt-2.5 text-[10px] text-[var(--ink-secondary)]"><span>' +
+          esc(item.typeLabel) +
+          '</span><span class="font-mono">' +
+          esc(item.latestVersion) +
+          '</span></div></div>'
+        );
+      }
+
+      function isLbOpen() {
+        return lb && !lb.classList.contains('hidden');
+      }
+
+      function renderLb() {
+        if (!lbBody) return;
+        var showNav = total > 1;
+        if (lbPrev) lbPrev.hidden = !showNav;
+        if (lbNext) lbNext.hidden = !showNav;
+
+        if (item.screenshots && item.screenshots.length > 0) {
+          var src = item.screenshots[idx] || item.screenshots[0];
+          lbBody.innerHTML =
+            '<img src="' +
+            esc(src) +
+            '" alt="' +
+            esc(item.name) +
+            '" data-dlb-advance class="detail-slide-animate max-h-[72vh] max-w-[74vw] cursor-pointer rounded-2xl object-contain shadow-2xl" />';
+        } else {
+          var mHtml = buildMockHtml(idx);
+          lbBody.innerHTML =
+            '<div data-dlb-advance class="w-[min(290px,39vh,74vw)] cursor-pointer overflow-hidden rounded-[2rem] border border-[var(--border-soft)] bg-[var(--bg-paper)] p-2.5 shadow-2xl">' +
+            '<div class="mx-auto mb-2.5 h-1 w-11 rounded-full bg-[var(--ink-primary)]/15"></div>' +
+            '<div class="aspect-[9/16] overflow-hidden rounded-[1.4rem] border border-[var(--border-soft)] bg-[var(--bg-card)]">' +
+            mHtml +
+            '</div></div>';
+        }
+
+        var adv = lbBody.querySelector('[data-dlb-advance]');
+        if (adv && total > 1) {
+          adv.addEventListener('click', function () {
+            step(1);
+          });
+        }
+        if (lbCounter) lbCounter.textContent = idx + 1 + ' / ' + total;
+        if (lbDots) {
+          lbDots.innerHTML = Array.from({ length: total })
+            .map(function (_, i) {
+              var active = i === idx;
+              return (
+                '<button type="button" data-dlb-dot="' +
+                i +
+                '" class="h-1.5 cursor-pointer rounded-full transition-all focus:outline-none ' +
+                (active ? 'w-5 bg-white' : 'w-1.5 bg-white/35 hover:bg-white/65') +
+                '" aria-label="Slide ' +
+                (i + 1) +
+                '"></button>'
+              );
+            })
+            .join('');
+          lbDots.querySelectorAll('[data-dlb-dot]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              idx = Number(b.getAttribute('data-dlb-dot'));
+              render();
+              renderLb();
+            });
+          });
+        }
+      }
+
+      function openLb() {
+        if (!lb) return;
+        renderLb();
+        lb.classList.remove('hidden');
+        lb.classList.add('flex');
+        document.documentElement.style.overflow = 'hidden';
+      }
+
+      function closeLb() {
+        if (!lb) return;
+        lb.classList.add('hidden');
+        lb.classList.remove('flex');
+        document.documentElement.style.overflow = '';
+      }
+
+      function render() {
+        var showArrows = total > 1;
+        if (prevBtn) prevBtn.hidden = !showArrows;
+        if (nextBtn) nextBtn.hidden = !showArrows;
+
+        if (item.screenshots && item.screenshots.length > 0) {
+          var src = item.screenshots[idx] || item.screenshots[0];
+          screenEl.innerHTML =
+            '<button type="button" data-open-dlb class="detail-slide-animate block h-full w-full cursor-zoom-in focus:outline-none">' +
+            '<img src="' +
+            esc(src) +
+            '" alt="' +
+            esc(item.name) +
+            '" class="h-full w-full object-contain" /></button>';
+          var trigger = screenEl.querySelector('[data-open-dlb]');
+          if (trigger) trigger.addEventListener('click', openLb);
+        } else {
+          var mockHtml = buildMockHtml(idx);
+          screenEl.innerHTML =
+            '<div data-open-dlb-mock class="h-full w-full cursor-zoom-in">' + mockHtml + '</div>';
+          var mTrig = screenEl.querySelector('[data-open-dlb-mock]');
+          if (mTrig) mTrig.addEventListener('click', openLb);
+        }
+
+        if (counterEl) counterEl.textContent = idx + 1 + ' / ' + total;
+        if (dotsEl) {
+          dotsEl.innerHTML = Array.from({ length: total })
+            .map(function (_, i) {
+              var active = i === idx;
+              return (
+                '<button type="button" data-dshot="' +
+                i +
+                '" class="h-1.5 cursor-pointer rounded-full transition-all focus:outline-none ' +
+                (active ? 'w-5' : 'w-1.5 bg-[var(--ink-secondary)]/30 hover:bg-[var(--ink-secondary)]/55') +
+                '" style="' +
+                (active ? 'background:' + esc(item.accentColor) : '') +
+                '" aria-label="Slide ' +
+                (i + 1) +
+                '"></button>'
+              );
+            })
+            .join('');
+          dotsEl.querySelectorAll('[data-dshot]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              idx = Number(b.getAttribute('data-dshot'));
+              render();
+            });
+          });
+        }
+      }
+
+      function step(d) {
+        if (total <= 1) return;
+        idx = (idx + d + total) % total;
+        render();
+        if (isLbOpen()) renderLb();
+      }
+
+      if (prevBtn) prevBtn.addEventListener('click', function () { step(-1); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { step(1); });
+
+      if (wrap) {
+        var sx = 0;
+        wrap.addEventListener('touchstart', function (e) {
+          if (e.touches && e.touches[0]) sx = e.touches[0].clientX;
+        }, { passive: true });
+        wrap.addEventListener('touchend', function (e) {
+          if (!e.changedTouches || !e.changedTouches[0]) return;
+          var dx = e.changedTouches[0].clientX - sx;
+          if (Math.abs(dx) > 36) step(dx < 0 ? 1 : -1);
+        }, { passive: true });
+      }
+
+      if (lb) {
+        lb.addEventListener('click', function (e) {
+          if (e.target === lb) closeLb();
+        });
+        lb.addEventListener('wheel', function (e) {
+          e.preventDefault();
+        }, { passive: false });
+        var lsx = 0;
+        lb.addEventListener('touchstart', function (e) {
+          if (e.touches && e.touches[0]) lsx = e.touches[0].clientX;
+        }, { passive: true });
+        lb.addEventListener('touchend', function (e) {
+          if (!e.changedTouches || !e.changedTouches[0]) return;
+          var dx = e.changedTouches[0].clientX - lsx;
+          if (Math.abs(dx) > 36) step(dx < 0 ? 1 : -1);
+        }, { passive: true });
+      }
+      if (lbClose) lbClose.addEventListener('click', closeLb);
+      if (lbPrev) lbPrev.addEventListener('click', function (e) { e.stopPropagation(); step(-1); });
+      if (lbNext) lbNext.addEventListener('click', function (e) { e.stopPropagation(); step(1); });
+
+      function onDetailKey(e) {
+        if (!isLbOpen()) return;
+        if (e.key === 'Escape') {
+          closeLb();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          step(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          step(-1);
+        }
+      }
+      if (window.__detailLbKeyHandler) {
+        document.removeEventListener('keydown', window.__detailLbKeyHandler);
+      }
+      window.__detailLbKeyHandler = onDetailKey;
+      document.addEventListener('keydown', onDetailKey);
+
+      render();
+    }
+
+    initDetailCarousel();
+    if (!window.__detailCarouselHooked) {
+      window.__detailCarouselHooked = true;
+      document.addEventListener('astro:page-load', initDetailCarousel);
+      document.addEventListener('astro:before-swap', function () {
+        document.documentElement.style.overflow = '';
+      });
+    }
+  })();
+</script>

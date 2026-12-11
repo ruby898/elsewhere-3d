@@ -1,0 +1,8 @@
+---
+import ProductsIndexView from '../../layouts/pages/ProductsIndexView.astro';
+import { getProducts } from '../../lib/content';
+
+const products = await getProducts();
+---
+
+<ProductsIndexView locale="zh" products={products} />

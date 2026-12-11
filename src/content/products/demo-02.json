@@ -1,0 +1,19 @@
+{
+  "id": "demo-02",
+  "code": "02",
+  "type": "app",
+  "status": "incubating",
+  "plotIndex": 1,
+  "name": { "zh": "林间专注钟", "en": "Forest Focus Timer" },
+  "tagline": { "zh": "用自然节奏组织专注与休息。", "en": "A nature-inspired rhythm for focus and rest." },
+  "description": { "zh": "离线保存记录、用柔和动效提示节奏的专注计时器概念。", "en": "A focus timer concept with offline history and gentle motion cues." },
+  "techStack": ["React", "Local Storage", "PWA"],
+  "highlights": [
+    { "zh": "离线可用并保留本地专注记录", "en": "Works offline and keeps focus history locally" },
+    { "zh": "克制的动效与无干扰界面", "en": "Restrained motion and a distraction-free interface" }
+  ],
+  "timeline": [{ "version": "v0.8", "note": { "zh": "正在打磨离线体验", "en": "Refining the offline experience" } }],
+  "relatedArticleSlug": "demo-customize-world",
+  "screenshots": ["/images/products/demo-02/01-timer.svg", "/images/products/demo-02/02-stats.svg"],
+  "accentColor": "#205ea6"
+}

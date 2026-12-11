@@ -1,0 +1,21 @@
+---
+import PostView from '../../layouts/pages/PostView.astro';
+import type { ArticleEntry } from '../../lib/content';
+import { getArticlesByLocale } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const articles = await getArticlesByLocale('zh');
+  return articles.map((entry) => ({
+    params: { slug: entry.data.slugKey },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: ArticleEntry;
+}
+
+const { entry } = Astro.props;
+---
+
+<PostView locale="zh" entry={entry} counterpart={undefined} />

@@ -1,0 +1,529 @@
+---
+import ReadingLayout from '../ReadingLayout.astro';
+import { ABOUT_PROFILE } from '../../data/aboutProfile';
+import { SITE_CONFIG } from '../../config/site';
+import type { Locale } from '../../lib/content';
+import { UI } from '../../lib/i18n';
+import {
+  aboutPath,
+  bilingualAlternates,
+  breadcrumbJsonLd,
+  personJsonLd,
+  productsIndexPath,
+} from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const copy = UI[locale];
+const otherLocale: Locale = locale === 'zh' ? 'en' : 'zh';
+const title = `${copy.about.title} · ${copy.brand}`;
+const canonical = aboutPath(locale);
+const alternates = bilingualAlternates(aboutPath('zh'), aboutPath('en'));
+
+const jsonLd = [
+  personJsonLd(Astro.site),
+  breadcrumbJsonLd([
+    { name: copy.breadcrumb.home, path: '/' },
+    { name: copy.breadcrumb.about, path: canonical },
+  ]),
+];
+---
+
+<ReadingLayout
+  locale={locale}
+  title={title}
+  description={ABOUT_PROFILE.bio[locale]}
+  canonicalPath={canonical}
+  alternates={alternates}
+  active="about"
+  alternateHref={aboutPath(otherLocale)}
+  jsonLd={jsonLd}
+>
+  <canvas
+    id="about-petals-canvas"
+    class="pointer-events-none fixed inset-0 z-40 h-full w-full"
+    aria-hidden="true"
+  ></canvas>
+
+  <!-- 01 Hero Profile Card + 4 Real Credibility Anchors -->
+  <section
+    aria-label={copy.about.title}
+    class="relative overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-6 sm:p-8"
+  >
+    <div class="grid gap-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-center">
+      <div>
+        <div class="flex items-center gap-4 sm:gap-5">
+          <button
+            type="button"
+            id="about-avatar-trigger"
+            title={locale === 'zh' ? '点我撒一捧桃花瓣' : 'Click for peach blossom petals'}
+            aria-label={locale === 'zh' ? '点按头像触发桃花瓣飘落' : 'Trigger falling peach blossom petals'}
+            class="size-20 shrink-0 cursor-pointer overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-paper)] p-0 shadow-xs transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] sm:size-24"
+          >
+            <img
+              src={ABOUT_PROFILE.avatar}
+              alt={ABOUT_PROFILE.name}
+              class="h-full w-full object-cover"
+            />
+          </button>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="font-serif-cn text-2xl font-semibold leading-tight tracking-tight sm:text-[2rem]">
+                {ABOUT_PROFILE.name}
+              </h1>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-[var(--status-live-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--status-live)]">
+                <span class="h-1.5 w-1.5 rounded-full bg-[var(--status-live)]" aria-hidden="true"></span>
+                {ABOUT_PROFILE.status[locale]}
+              </span>
+            </div>
+            <p class="mt-1.5 text-[14px] font-medium text-[var(--ink-body)]">
+              {ABOUT_PROFILE.role[locale]}
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-5 space-y-1.5 text-[14.5px] leading-[1.8] text-[var(--ink-body)]">
+          {ABOUT_PROFILE.bioLines[locale].map((line) => (
+            <p>{line}</p>
+          ))}
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center gap-2.5">
+          <a
+            href="#contact"
+            class="inline-flex items-center gap-1.5 rounded-full bg-[var(--ink-primary)] px-4 py-2 text-xs font-medium text-[var(--bg-paper)] transition hover:opacity-90 active:scale-[0.98]"
+          >
+            <span>{locale === 'zh' ? '联系我' : 'Get in touch'}</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+          <a
+            href={productsIndexPath(locale)}
+            class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] px-4 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--ink-primary)]/35 active:scale-[0.98]"
+          >
+            <span>{copy.nav.products}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 4 Real Credibility Anchors -->
+      <div class="grid grid-cols-2 gap-3">
+        {
+          ABOUT_PROFILE.anchors.map((anchor) => (
+            <div class="flex flex-col justify-start rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-paper)] px-4 py-4">
+              <div class="font-serif-cn text-xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
+                {anchor.value[locale]}
+              </div>
+              <div class="mt-1.5 text-[11.5px] leading-snug text-[var(--ink-secondary)]">
+                {anchor.label[locale]}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 Capabilities & Collaboration -->
+  <section class="mt-8" aria-labelledby="pillars-heading">
+    <div class="mb-4 flex items-baseline justify-between gap-3">
+      <h2 id="pillars-heading" class="font-serif-cn text-lg font-semibold sm:text-xl">
+        {locale === 'zh' ? '合作方向' : 'Collaboration'}
+      </h2>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-3">
+      {
+        ABOUT_PROFILE.pillars.map((pillar) => (
+          <article
+            class="pillar-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-20px_rgba(0,0,0,0.14)]"
+            style={`--pillar-accent:${pillar.accentColor}`}
+          >
+            <div>
+              <div class="font-mono text-[11px] font-semibold" style={`color:${pillar.accentColor}`}>
+                {pillar.code}
+              </div>
+              <h3 class="mt-2 font-serif-cn text-[17px] font-semibold leading-snug text-[var(--ink-primary)]">
+                {pillar.title[locale]}
+              </h3>
+              <p class="mt-2.5 text-[13.5px] leading-[1.8] text-[var(--ink-secondary)]">
+                {pillar.description[locale]}
+              </p>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-1.5">
+              {pillar.tags[locale].map((tag) => (
+                <span class="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] text-[var(--ink-secondary)]">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 03 Timeline + Now -->
+  <section class="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]" aria-label={locale === 'zh' ? '经历与近况' : 'Experience & Now'}>
+    <div class="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-6">
+      <h2 class="font-serif-cn text-lg font-semibold">
+        {locale === 'zh' ? '关键经历' : 'Timeline'}
+      </h2>
+      <ol class="mt-4 divide-y divide-[var(--border-soft)]">
+        {
+          ABOUT_PROFILE.timeline.map((item) => (
+            <li class="group grid gap-2 py-4 first:pt-1 last:pb-0 sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-4">
+              <div class="font-mono text-xs tabular-nums text-[var(--ink-secondary)] transition group-hover:text-[var(--accent-action)]">
+                {item.period}
+              </div>
+              <div>
+                <div class="font-serif-cn text-[15px] font-semibold text-[var(--ink-primary)]">
+                  {item.title[locale]}
+                </div>
+                <p class="mt-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                  {item.detail[locale]}
+                </p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <div class="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-6">
+      <div class="flex items-baseline justify-between gap-2">
+        <h2 class="font-serif-cn text-lg font-semibold">
+          {locale === 'zh' ? '最近在做' : 'Now'}
+        </h2>
+        <span class="font-mono text-[11px] tabular-nums text-[var(--ink-secondary)]">
+          {ABOUT_PROFILE.nowUpdated}
+        </span>
+      </div>
+      <ul class="mt-4 space-y-3">
+        {
+          ABOUT_PROFILE.nowItems.map((item, index) => (
+            <li class="flex items-baseline gap-2.5 text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
+              <span class="font-mono text-[11px] text-[var(--accent-action)]">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span class="text-[var(--ink-primary)]">{item[locale]}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- 04 Contact -->
+  <section id="contact" class="mt-10 scroll-mt-24 border-t border-[var(--border-soft)] pt-8" aria-labelledby="contact-heading">
+    <div
+      id="about-contact-strip"
+      class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-6 py-4"
+    >
+      <h2 id="contact-heading" class="font-serif-cn text-lg font-semibold text-[var(--ink-primary)]">
+        {locale === 'zh' ? '联系我' : 'Contact'}
+      </h2>
+
+      <div class="flex items-center gap-2.5">
+        <!-- Email -->
+        <a
+          href={SITE_CONFIG.contacts.email.href}
+          title={`${locale === 'zh' ? '邮箱' : 'Email'}: ${SITE_CONFIG.contacts.email.label}`}
+          aria-label={locale === 'zh' ? `发送邮件到 ${SITE_CONFIG.contacts.email.label}` : 'Send email'}
+          class="inline-flex size-[34px] items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] text-[var(--ink-secondary)] transition hover:-translate-y-0.5 hover:border-[#2563eb]/35 hover:bg-[#2563eb]/[0.06] hover:text-[#2563eb]"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="20" height="16" x="2" y="4" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </svg>
+        </a>
+
+        <!-- Xiaohongshu -->
+        <a
+          href={SITE_CONFIG.contacts.social.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={locale === 'zh' ? '小红书主页' : 'Xiaohongshu'}
+          aria-label={locale === 'zh' ? '访问小红书主页' : 'Visit Xiaohongshu'}
+          class="inline-flex size-[34px] items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] text-[var(--ink-secondary)] transition hover:-translate-y-0.5 hover:border-[#ff2442]/35 hover:bg-[#ff2442]/[0.06] hover:text-[#ff2442]"
+        >
+          <svg class="h-[21px] w-[21px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M22.405 9.879c.002.016.01.02.07.019h.725a.797.797 0 0 0 .78-.972a.794.794 0 0 0-.884-.618a.795.795 0 0 0-.692.794c0 .101-.002.666.001.777m-11.509 4.808c-.203.001-1.353.004-1.685.003a2.5 2.5 0 0 1-.766-.126a.025.025 0 0 0-.03.014L7.7 16.127a.025.025 0 0 0 .01.032c.111.06.336.124.495.124c.66.01 1.32.002 1.981 0q.017 0 .023-.015l.712-1.545a.025.025 0 0 0-.024-.036zM.477 9.91c-.071 0-.076.002-.076.01l-.01.08c-.027.397-.038.495-.234 3.06c-.012.24-.034.389-.135.607c-.026.057-.033.042.003.112c.046.092.681 1.523.787 1.74c.008.015.011.02.017.02c.008 0 .033-.026.047-.044q.219-.282.371-.606c.306-.635.44-1.325.486-1.706c.014-.11.021-.22.03-.33l.204-2.616l.022-.293c.003-.029 0-.033-.03-.034zm7.203 3.757a1.4 1.4 0 0 1-.135-.607c-.004-.084-.031-.39-.235-3.06a.4.4 0 0 0-.01-.082c-.004-.011-.052-.008-.076-.008h-1.48c-.03.001-.034.005-.03.034l.021.293q.114 1.473.233 2.946c.05.4.186 1.085.487 1.706c.103.215.223.419.37.606c.015.018.037.051.048.049c.02-.003.742-1.642.804-1.765c.036-.07.03-.055.003-.112m3.861-.913h-.872a.126.126 0 0 1-.116-.178l1.178-2.625a.025.025 0 0 0-.023-.035l-1.318-.003a.148.148 0 0 1-.135-.21l.876-1.954a.025.025 0 0 0-.023-.035h-1.56q-.017 0-.024.015l-.926 2.068c-.085.169-.314.634-.399.938a.5.5 0 0 0-.02.191a.46.46 0 0 0 .23.378a1 1 0 0 0 .46.119h.59c.041 0-.688 1.482-.834 1.972a.5.5 0 0 0-.023.172a.47.47 0 0 0 .23.398c.15.092.342.12.475.12l1.66-.001q.017 0 .023-.015l.575-1.28a.025.025 0 0 0-.024-.035m-6.93-4.937H3.1a.032.032 0 0 0-.034.033c0 1.048-.01 2.795-.01 6.829c0 .288-.269.262-.28.262h-.74c-.04.001-.044.004-.04.047c.001.037.465 1.064.555 1.263c.01.02.03.033.051.033c.157.003.767.009.938-.014c.153-.02.3-.06.438-.132c.3-.156.49-.419.595-.765c.052-.172.075-.353.075-.533q.003-3.495-.007-6.991a.03.03 0 0 0-.032-.032zm11.784 6.896q-.002-.02-.024-.022h-1.465c-.048-.001-.049-.002-.05-.049v-4.66c0-.072-.005-.07.07-.07h.863c.08 0 .075.004.075-.074V8.393c0-.082.006-.076-.08-.076h-3.5c-.064 0-.075-.006-.075.073v1.445c0 .083-.006.077.08.077h.854c.075 0 .07-.004.07.07v4.624c0 .095.008.084-.085.084c-.37 0-1.11-.002-1.304 0c-.048.001-.06.03-.06.03l-.697 1.519s-.014.025-.008.036s.013.008.058.008q2.622.003 5.243.002c.03-.001.034-.006.035-.033zm4.177-3.43q0 .021-.02.024c-.346.006-.692.004-1.037.004q-.021-.003-.022-.024q-.006-.651-.01-1.303c0-.072-.006-.071.07-.07l.733-.003c.041 0 .081.002.12.015c.093.025.16.107.165.204c.006.431.002 1.153.001 1.153m2.67.244a1.95 1.95 0 0 0-.883-.222h-.18c-.04-.001-.04-.003-.042-.04V10.21q.001-.198-.025-.394a1.8 1.8 0 0 0-.153-.53a1.53 1.53 0 0 0-.677-.71a2.2 2.2 0 0 0-1-.258c-.153-.003-.567 0-.72 0c-.07 0-.068.004-.068-.065V7.76c0-.031-.01-.041-.046-.039H17.93s-.016 0-.023.007q-.008.008-.008.023v.546c-.008.036-.057.015-.082.022h-.95c-.022.002-.028.008-.03.032v1.481c0 .09-.004.082.082.082h.913c.082 0 .072.128.072.128v1.148s.003.117-.06.117h-1.482c-.068 0-.06.082-.06.082v1.445s-.01.068.064.068h1.457c.082 0 .076-.006.076.079v3.225c0 .088-.007.081.082.081h1.43c.09 0 .082.007.082-.08v-3.27c0-.029.006-.035.033-.035l2.323-.003a.7.7 0 0 1 .28.061a.46.46 0 0 1 .274.407c.008.395.003.79.003 1.185c0 .259-.107.367-.33.367h-1.218c-.023.002-.029.008-.028.033q.276.655.57 1.303a.05.05 0 0 0 .04.026c.17.005.34.002.51.003c.15-.002.517.004.666-.01a2 2 0 0 0 .408-.075c.59-.18.975-.698.976-1.313v-1.981q.001-.191-.034-.38c0 .078-.029-.641-.724-.998" />
+          </svg>
+        </a>
+
+        <!-- Private WeChat -->
+        <div class="relative" data-qr-wrap="wechat">
+          <button
+            type="button"
+            data-qr-trigger="wechat"
+            title={locale === 'zh' ? '微信' : 'WeChat'}
+            aria-label={locale === 'zh' ? '微信' : 'WeChat'}
+            aria-expanded="false"
+            class="qr-icon-btn inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] text-[var(--ink-secondary)] transition hover:-translate-y-0.5 hover:border-[#07c160]/38 hover:bg-[#07c160]/[0.07] hover:text-[#07c160]"
+          >
+            <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213c0 .163.13.295.29.295a.33.33 0 0 0 .167-.054l1.903-1.114a.86.86 0 0 1 .717-.098a10.2 10.2 0 0 0 2.837.403c.276 0 .543-.027.811-.05c-.857-2.578.157-4.972 1.932-6.446c1.703-1.415 3.882-1.98 5.853-1.838c-.576-3.583-4.196-6.348-8.596-6.348M5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178a1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18m5.34 2.867c-1.797-.052-3.746.512-5.28 1.786c-1.72 1.428-2.687 3.72-1.78 6.22c.942 2.453 3.666 4.229 6.884 4.229c.826 0 1.622-.12 2.361-.336a.72.72 0 0 1 .598.082l1.584.926a.3.3 0 0 0 .14.047c.134 0 .24-.111.24-.247c0-.06-.023-.12-.038-.177l-.327-1.233a.6.6 0 0 1-.023-.156a.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.27-.027-.407-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983a.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983a.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982" />
+            </svg>
+          </button>
+          <div
+            data-qr-popover="wechat"
+            hidden
+            class="absolute bottom-full right-0 z-30 mb-2.5 w-40 overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-white p-2.5 text-center shadow-[0_14px_32px_rgba(0,0,0,0.14)]"
+          >
+            <img src={SITE_CONFIG.contacts.wechat.qr} alt="WeChat QR" class="mx-auto size-35 object-contain" loading="lazy" />
+            <div class="mt-2 font-serif-cn text-xs font-semibold text-[var(--ink-primary)]">
+              {locale === 'zh' ? '微信号' : 'WeChat'}
+            </div>
+            <div class="mt-0.5 font-mono text-[11px] text-[var(--ink-secondary)]">{SITE_CONFIG.contacts.wechat.label}</div>
+          </div>
+        </div>
+
+        <!-- WeChat Official Account -->
+        <div class="relative" data-qr-wrap="oa">
+          <button
+            type="button"
+            data-qr-trigger="oa"
+            title={locale === 'zh' ? '公众号' : 'WeChat Official Account'}
+            aria-label={locale === 'zh' ? '公众号' : 'WeChat Official Account'}
+            aria-expanded="false"
+            class="qr-icon-btn inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] text-[var(--ink-secondary)] transition hover:-translate-y-0.5 hover:border-[#07c160]/38 hover:bg-[#07c160]/[0.07] hover:text-[#07c160]"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+          </button>
+          <div
+            data-qr-popover="oa"
+            hidden
+            class="absolute bottom-full right-0 z-30 mb-2.5 w-40 overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-white p-2.5 text-center shadow-[0_14px_32px_rgba(0,0,0,0.14)]"
+          >
+            <img src={SITE_CONFIG.contacts.officialAccount.qr} alt="Official Account QR" class="mx-auto size-35 object-contain" loading="lazy" />
+            <div class="mt-2 font-serif-cn text-xs font-semibold text-[var(--ink-primary)]">
+              {locale === 'zh' ? '公众号' : 'Official Account'}
+            </div>
+            <div class="mt-0.5 text-[11px] text-[var(--ink-secondary)]">{SITE_CONFIG.contacts.officialAccount.label}</div>
+          </div>
+        </div>
+
+        <!-- WeChat Group -->
+        <div class="relative" data-qr-wrap="group">
+          <button
+            type="button"
+            data-qr-trigger="group"
+            title={locale === 'zh' ? '交流群' : 'WeChat Group'}
+            aria-label={locale === 'zh' ? '交流群' : 'WeChat Group'}
+            aria-expanded="false"
+            class="qr-icon-btn inline-flex size-[34px] cursor-pointer items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] text-[var(--ink-secondary)] transition hover:-translate-y-0.5 hover:border-[#07c160]/38 hover:bg-[#07c160]/[0.07] hover:text-[#07c160]"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </button>
+          <div
+            data-qr-popover="group"
+            hidden
+            class="absolute bottom-full right-0 z-30 mb-2.5 w-40 overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-white p-2.5 text-center shadow-[0_14px_32px_rgba(0,0,0,0.14)]"
+          >
+            <img src={SITE_CONFIG.contacts.group.qr} alt="WeChat Group QR" class="mx-auto size-35 object-contain" loading="lazy" />
+            <div class="mt-2 font-serif-cn text-xs font-semibold text-[var(--ink-primary)]">
+              {locale === 'zh' ? '交流群' : 'WeChat Group'}
+            </div>
+            <div class="mt-0.5 text-[11px] text-[var(--ink-secondary)]">{SITE_CONFIG.contacts.group.label}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</ReadingLayout>
+
+<style>
+  .pillar-card:hover {
+    border-color: color-mix(in srgb, var(--pillar-accent) 55%, var(--border-soft));
+  }
+  .qr-icon-btn[aria-expanded='true'] {
+    border-color: rgba(7, 193, 96, 0.45);
+    background-color: rgba(7, 193, 96, 0.08);
+    color: #07c160;
+    transform: translateY(-2px);
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    function bindAboutCopy() {
+      var strip = document.getElementById('about-contact-strip');
+      if (strip && strip.dataset.qrBound !== '1') {
+        strip.dataset.qrBound = '1';
+        var triggers = Array.prototype.slice.call(strip.querySelectorAll('[data-qr-trigger]'));
+        var popovers = Array.prototype.slice.call(strip.querySelectorAll('[data-qr-popover]'));
+
+        function closeAllQr() {
+          triggers.forEach(function (t) {
+            t.setAttribute('aria-expanded', 'false');
+          });
+          popovers.forEach(function (p) {
+            p.hidden = true;
+          });
+        }
+
+        triggers.forEach(function (trigger) {
+          trigger.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var key = trigger.getAttribute('data-qr-trigger');
+            var pop = strip.querySelector('[data-qr-popover="' + key + '"]');
+            var wasOpen = pop && !pop.hidden;
+            closeAllQr();
+            if (!wasOpen && pop) {
+              pop.hidden = false;
+              trigger.setAttribute('aria-expanded', 'true');
+            }
+          });
+        });
+
+        document.addEventListener('click', function (e) {
+          if (!strip.contains(e.target)) closeAllQr();
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') closeAllQr();
+        });
+      }
+    }
+    function stopPetals() {
+      if (window.__aboutPetalsRaf) {
+        cancelAnimationFrame(window.__aboutPetalsRaf);
+        window.__aboutPetalsRaf = null;
+      }
+      var canvas = document.getElementById('about-petals-canvas');
+      if (canvas) {
+        var ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function launchPetals(count) {
+      var canvas = document.getElementById('about-petals-canvas');
+      if (!canvas) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var w = window.innerWidth;
+      var h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var isDark = document.documentElement.classList.contains('dark');
+      var colors = isDark
+        ? ['#f3b3bc', '#f6c8cf', '#e88e9c', '#f9d8dc', '#e07a8a']
+        : ['#f3b3bc', '#f6c8cf', '#e88e9c', '#f9d8dc', '#e27b8b'];
+
+      var total = count || 26;
+      var particles = window.__aboutPetalsList || [];
+      for (var i = 0; i < total; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: -16 - Math.random() * 180 - i * 6,
+          vx: (Math.random() - 0.35) * 0.75,
+          vy: 1.05 + Math.random() * 1.15,
+          size: 5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.045,
+          swayAmp: 0.45 + Math.random() * 0.85,
+          swayPhase: Math.random() * Math.PI * 2,
+          color: colors[i % colors.length],
+          life: 0,
+          maxLife: 210 + Math.random() * 100,
+        });
+      }
+      window.__aboutPetalsList = particles;
+
+      if (window.__aboutPetalsRaf) return;
+
+      function tick() {
+        var c = document.getElementById('about-petals-canvas');
+        if (!c) {
+          window.__aboutPetalsRaf = null;
+          window.__aboutPetalsList = [];
+          return;
+        }
+        var context = c.getContext('2d');
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        context.clearRect(0, 0, vw, vh);
+
+        var next = [];
+        var list = window.__aboutPetalsList || [];
+        for (var j = 0; j < list.length; j++) {
+          var p = list[j];
+          p.life += 1;
+          if (p.life >= p.maxLife || p.y > vh + 24) continue;
+          var progress = p.life / p.maxLife;
+          var alpha = progress > 0.72 ? Math.max(0, 1 - (progress - 0.72) / 0.28) : Math.min(1, p.life / 14);
+          p.x += p.vx + Math.sin(p.life * 0.035 + p.swayPhase) * p.swayAmp;
+          p.y += p.vy;
+          p.rot += p.vrot;
+
+          context.save();
+          context.translate(p.x, p.y);
+          context.rotate(p.rot);
+          context.globalAlpha = alpha * (isDark ? 0.72 : 0.84);
+          context.fillStyle = p.color;
+          context.beginPath();
+          context.moveTo(0, -p.size);
+          context.bezierCurveTo(p.size * 0.85, -p.size * 0.5, p.size * 0.7, p.size * 0.7, 0, p.size);
+          context.bezierCurveTo(-p.size * 0.7, p.size * 0.7, -p.size * 0.85, -p.size * 0.5, 0, -p.size);
+          context.fill();
+          context.restore();
+
+          next.push(p);
+        }
+        window.__aboutPetalsList = next;
+
+        if (next.length > 0) {
+          window.__aboutPetalsRaf = requestAnimationFrame(tick);
+        } else {
+          context.clearRect(0, 0, vw, vh);
+          window.__aboutPetalsRaf = null;
+        }
+      }
+
+      window.__aboutPetalsRaf = requestAnimationFrame(tick);
+    }
+
+    function initAboutPage() {
+      bindAboutCopy();
+      var canvas = document.getElementById('about-petals-canvas');
+      if (!canvas) return;
+      var avatarBtn = document.getElementById('about-avatar-trigger');
+      if (avatarBtn && avatarBtn.dataset.petalsBound !== '1') {
+        avatarBtn.dataset.petalsBound = '1';
+        avatarBtn.addEventListener('click', function () {
+          launchPetals(20);
+        });
+      }
+      if (canvas.dataset.played !== '1') {
+        canvas.dataset.played = '1';
+        window.__aboutPetalsList = [];
+        launchPetals(26);
+      }
+    }
+
+    initAboutPage();
+    if (!window.__aboutCopyHooked) {
+      window.__aboutCopyHooked = true;
+      document.addEventListener('astro:page-load', initAboutPage);
+      document.addEventListener('astro:before-swap', stopPetals);
+    }
+  })();
+</script>

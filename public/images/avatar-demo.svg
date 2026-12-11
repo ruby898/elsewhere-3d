@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Demo avatar</title>
+  <desc id="desc">A minimal peach blossom landscape avatar placeholder</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f7e8dc"/><stop offset="1" stop-color="#dce9df"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="48" fill="url(#sky)"/>
+  <circle cx="184" cy="66" r="24" fill="#f2bf8e" opacity=".9"/>
+  <path d="M0 188 58 117l45 45 32-30 54 56 28-22 39 35v55H0Z" fill="#789681"/>
+  <path d="M0 211 72 159l47 36 37-28 100 61v28H0Z" fill="#446e61"/>
+  <path d="M34 59c53 11 94 39 121 84" fill="none" stroke="#6e4a3b" stroke-width="8" stroke-linecap="round"/>
+  <g fill="#e7889c"><circle cx="55" cy="67" r="11"/><circle cx="91" cy="88" r="9"/><circle cx="125" cy="113" r="12"/></g>
+  <circle cx="128" cy="128" r="118" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4"/>
+</svg>

@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PeachBlossomWorld from '../components/world/PeachBlossomWorld';
+import { getArticlesByLocale } from '../lib/content';
+import type { WorldArticle } from '../data/worldData';
+import { SITE_CONFIG } from '../config/site';
+
+const entries = await getArticlesByLocale('zh');
+const articles: WorldArticle[] = entries.map((entry) => ({
+  slug: entry.data.slugKey,
+  series: entry.data.series,
+  subSeries: entry.data.subSeries,
+  title: entry.data.title,
+  summary: entry.data.summary,
+  date: entry.data.date,
+  readTime: entry.data.readTime,
+  tags: entry.data.tags,
+}));
+---
+
+<BaseLayout title={SITE_CONFIG.title} forceLight>
+  <main class="relative h-screen w-screen overflow-hidden">
+    <PeachBlossomWorld articles={articles} client:only="react" />
+  </main>
+</BaseLayout>

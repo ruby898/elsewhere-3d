@@ -1,0 +1,730 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { UI } from '../lib/i18n';
+import {
+  articleHref,
+  getArticlesByLocale,
+  getProducts,
+  productHref,
+  seriesTitle,
+  type Locale,
+} from '../lib/content';
+import type { Alternates } from '../lib/seo';
+import { aboutPath, postsIndexPath, productsIndexPath } from '../lib/seo';
+import { SITE_CONFIG } from '../config/site';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  alternates?: Alternates;
+  ogType?: 'website' | 'article';
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  active?: 'posts' | 'products' | 'about';
+  alternateHref?: string;
+}
+
+const {
+  locale,
+  title,
+  description,
+  canonicalPath,
+  alternates,
+  ogType = 'website',
+  jsonLd,
+  active = 'posts',
+} = Astro.props;
+
+const copy = UI[locale];
+
+const navItems = [
+  { key: 'products' as const, href: productsIndexPath(locale), label: copy.nav.products },
+  { key: 'posts' as const, href: postsIndexPath(locale), label: copy.nav.posts },
+  { key: 'about' as const, href: aboutPath(locale), label: copy.nav.about },
+];
+
+const [allProducts, allArticles] = await Promise.all([
+  getProducts(),
+  getArticlesByLocale(locale),
+]);
+
+interface CommandItem {
+  group: string;
+  code?: string;
+  title: string;
+  subtitle?: string;
+  href?: string;
+  reload?: boolean;
+  copyText?: string;
+  action?: 'toggle-theme';
+  keywords: string;
+}
+
+const commandItems: CommandItem[] = [
+  ...allProducts.map((product) => ({
+    group: locale === 'zh' ? '作品图鉴' : 'Products',
+    code: product.data.code,
+    title: product.data.name[locale],
+    subtitle: product.data.tagline[locale],
+    href: productHref(locale, product.id),
+    keywords: [
+      product.data.code,
+      product.data.name.zh,
+      product.data.name.en,
+      product.data.tagline[locale],
+      ...product.data.techStack,
+    ]
+      .join(' ')
+      .toLowerCase(),
+  })),
+  ...allArticles.map((article, index) => ({
+    group: locale === 'zh' ? '全部文章' : 'Articles',
+    code: String(index + 1).padStart(2, '0'),
+    title: article.data.title,
+    subtitle: seriesTitle(article.data.series, locale),
+    href: articleHref(locale, article.data.slugKey),
+    keywords: [
+      article.data.title,
+      article.data.summary,
+      seriesTitle(article.data.series, locale),
+      ...article.data.tags,
+    ]
+      .join(' ')
+      .toLowerCase(),
+  })),
+  {
+    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
+    title: locale === 'zh' ? '进入 3D 桃花源' : 'Enter 3D Village',
+    subtitle: locale === 'zh' ? '回到可漫步的 3D 空间' : 'Return to the interactive 3D world',
+    href: '/',
+    reload: true,
+    keywords: '3d village home 桃花源 首页',
+  },
+  {
+    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
+    title: locale === 'zh' ? '复制微信号' : 'Copy WeChat ID',
+    subtitle: SITE_CONFIG.contacts.wechat.label,
+    copyText: SITE_CONFIG.contacts.wechat.label,
+    keywords: `wechat 微信 ${SITE_CONFIG.contacts.wechat.label} 联系`,
+  },
+  {
+    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
+    title: locale === 'zh' ? '复制小红书号' : 'Copy Xiaohongshu ID',
+    subtitle: SITE_CONFIG.contacts.social.label,
+    copyText: SITE_CONFIG.contacts.social.label,
+    keywords: `social profile ${SITE_CONFIG.contacts.social.label} 联系`,
+  },
+  {
+    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
+    title: locale === 'zh' ? '复制邮箱地址' : 'Copy Email',
+    subtitle: SITE_CONFIG.contacts.email.label,
+    copyText: SITE_CONFIG.contacts.email.label,
+    keywords: `email mail 邮箱 ${SITE_CONFIG.contacts.email.label}`,
+  },
+  {
+    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
+    title: locale === 'zh' ? '切换浅色 / 石墨暗色' : 'Toggle Light / Obsidian Theme',
+    subtitle: locale === 'zh' ? '素白画廊 · 石墨炭黑' : 'Gallery White · Obsidian Dark',
+    action: 'toggle-theme',
+    keywords: 'theme dark light 主题 浅色 暗色',
+  },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  locale={locale}
+  canonicalPath={canonicalPath}
+  alternates={alternates}
+  ogType={ogType}
+  jsonLd={jsonLd}
+  enableTransitions={true}
+>
+  <a class="skip-link" href="#main-content">{copy.skipToContent}</a>
+
+  <!-- Subtle monochrome peach-tree branch atmosphere blended softly into the gallery background -->
+  <div
+    class="peach-bg-atmosphere pointer-events-none fixed inset-0 z-0 overflow-hidden select-none text-[var(--ink-primary)]"
+    aria-hidden="true"
+  >
+    <!-- Top-right sweeping peach branch (monochrome ink line-art) -->
+    <svg
+      class="absolute -right-12 -top-8 h-[460px] w-[520px] opacity-[0.045] dark:opacity-[0.065] sm:-right-6 sm:h-[540px] sm:w-[620px]"
+      viewBox="0 0 620 540"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <!-- Main sweeping branch -->
+      <path
+        d="M625 28 C555 58, 495 104, 432 142 C372 178, 306 196, 224 226 C178 243, 142 268, 108 296"
+        stroke="currentColor"
+        stroke-width="3.2"
+        stroke-linecap="round"
+      />
+      <!-- Upper secondary twig -->
+      <path
+        d="M468 118 C432 82, 386 64, 336 58 C306 54, 276 62, 248 76"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+      <!-- Lower trailing twig -->
+      <path
+        d="M362 174 C344 222, 348 274, 368 326 C380 356, 398 380, 420 404"
+        stroke="currentColor"
+        stroke-width="1.9"
+        stroke-linecap="round"
+      />
+      <!-- Fine outer offshoot -->
+      <path
+        d="M276 206 C244 176, 206 164, 164 166"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+      />
+      <!-- Small sub-twig downward -->
+      <path
+        d="M524 88 C514 142, 520 198, 544 252"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+
+      <!-- Slender peach leaves -->
+      <path d="M402 154 C382 132, 364 128, 348 134 C362 148, 382 156, 402 154 Z" fill="currentColor" fill-opacity="0.45" />
+      <path d="M312 192 C296 218, 286 238, 288 256 C306 242, 316 218, 312 192 Z" fill="currentColor" fill-opacity="0.38" />
+      <path d="M368 62 C356 38, 340 26, 322 22 C330 42, 348 56, 368 62 Z" fill="currentColor" fill-opacity="0.4" />
+      <path d="M520 162 C494 168, 476 180, 466 196 C488 194, 506 180, 520 162 Z" fill="currentColor" fill-opacity="0.35" />
+      <path d="M188 242 C164 232, 142 232, 124 240 C146 250, 168 252, 188 242 Z" fill="currentColor" fill-opacity="0.35" />
+      <path d="M364 314 C338 318, 318 330, 306 346 C328 344, 348 332, 364 314 Z" fill="currentColor" fill-opacity="0.35" />
+
+      <!-- 5-petal monochrome peach blossoms -->
+      <g transform="translate(248 76) scale(1.05)">
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(72)" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(144)" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(216)" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(288)" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="3" fill="currentColor" />
+      </g>
+
+      <g transform="translate(440 138) scale(1.22) rotate(18)">
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.15" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(72)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.15" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(144)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.15" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(216)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.15" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(288)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.15" />
+        <circle cx="0" cy="0" r="3" fill="currentColor" />
+      </g>
+
+      <g transform="translate(164 166) scale(0.88) rotate(-22)">
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(72)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(144)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(216)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(288)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="2.8" fill="currentColor" />
+      </g>
+
+      <g transform="translate(362 292) scale(0.95) rotate(10)">
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(72)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(144)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(216)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(288)" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="2.8" fill="currentColor" />
+      </g>
+
+      <g transform="translate(544 252) scale(0.82) rotate(35)">
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(72)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(144)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(216)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6.2" ry="9.5" transform="rotate(288)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="2.6" fill="currentColor" />
+      </g>
+
+      <!-- Small buds & drifting monochrome petals -->
+      <circle cx="110" cy="295" r="4.5" fill="currentColor" fill-opacity="0.45" />
+      <circle cx="420" cy="404" r="4" fill="currentColor" fill-opacity="0.4" />
+      <ellipse cx="290" cy="348" rx="6" ry="3.2" transform="rotate(-28 290 348)" fill="currentColor" fill-opacity="0.28" />
+      <ellipse cx="198" cy="356" rx="5" ry="2.6" transform="rotate(24 198 356)" fill="currentColor" fill-opacity="0.24" />
+      <ellipse cx="472" cy="368" rx="5.5" ry="2.8" transform="rotate(-14 472 368)" fill="currentColor" fill-opacity="0.22" />
+    </svg>
+
+    <!-- Bottom-left subtle twig echo -->
+    <svg
+      class="absolute -bottom-10 -left-10 hidden h-[300px] w-[340px] opacity-[0.035] dark:opacity-[0.05] lg:block"
+      viewBox="0 0 340 300"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M-8 286 C48 242, 102 204, 168 176 C210 158, 250 148, 294 144"
+        stroke="currentColor"
+        stroke-width="2.4"
+        stroke-linecap="round"
+      />
+      <path
+        d="M116 202 C136 164, 164 134, 198 112"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+      />
+      <path d="M90 218 C78 192, 74 172, 82 156 C96 172, 102 196, 90 218 Z" fill="currentColor" fill-opacity="0.4" />
+      <g transform="translate(198 112) scale(0.86) rotate(12)">
+        <ellipse cx="0" cy="-12" rx="6" ry="9" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6" ry="9" transform="rotate(72)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6" ry="9" transform="rotate(144)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6" ry="9" transform="rotate(216)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <ellipse cx="0" cy="-12" rx="6" ry="9" transform="rotate(288)" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="2.6" fill="currentColor" />
+      </g>
+      <circle cx="294" cy="144" r="3.8" fill="currentColor" fill-opacity="0.4" />
+    </svg>
+  </div>
+
+  <div class="reading-shell relative z-10 flex min-h-screen flex-col">
+    <header
+      class="sticky top-0 z-30 border-b border-[var(--border-soft)] bg-[var(--bg-paper)]/86 backdrop-blur-xl"
+    >
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-3 sm:flex-nowrap sm:px-6">
+        <a href="/" data-astro-reload class="group flex items-center gap-2.5" aria-label={copy.backHome}>
+          <img
+            src={SITE_CONFIG.avatar}
+            alt={copy.brand}
+            width="28"
+            height="28"
+            class="size-7 rounded-full border border-[var(--border-soft)] object-cover transition-transform duration-200 group-hover:scale-105"
+          />
+          <span class="font-serif-cn text-[16px] font-semibold tracking-wide text-[var(--ink-primary)] transition group-hover:text-[var(--accent-action)]">
+            {copy.brand}
+          </span>
+        </a>
+
+        <nav
+          aria-label={copy.navLabel}
+          class="order-last flex w-full items-center justify-center gap-1 border-t border-[var(--border-soft)] pt-2 text-[13px] sm:order-none sm:w-auto sm:justify-start sm:border-0 sm:pt-0"
+        >
+          {
+            navItems.map((item) => (
+              <a
+                href={item.href}
+                aria-current={active === item.key ? 'page' : undefined}
+                class:list={[
+                  'rounded-full px-3 py-1.5 transition',
+                  active === item.key
+                    ? 'bg-[var(--ink-primary)] font-medium text-[var(--bg-paper)]'
+                    : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]',
+                ]}
+              >
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button
+            id="cmd-palette-trigger"
+            type="button"
+            aria-label={locale === 'zh' ? '快捷检索与导航' : 'Quick search and navigation'}
+            class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--bg-card)] px-2.5 text-[11px] text-[var(--ink-secondary)] transition hover:border-[var(--ink-primary)]/30 hover:text-[var(--ink-primary)]"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <span class="hidden font-mono text-[10.5px] sm:inline">⌘K</span>
+          </button>
+
+          <button
+            id="reading-theme-toggle"
+            type="button"
+            aria-label={copy.theme.toggle}
+            title={`${copy.theme.light} / ${copy.theme.night}`}
+            class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-card)] text-xs text-[var(--ink-secondary)] transition hover:border-[var(--ink-primary)]/30 hover:text-[var(--ink-primary)]"
+          >
+            <span class="dark:hidden" aria-hidden="true">☀</span>
+            <span class="hidden dark:inline" aria-hidden="true">☾</span>
+          </button>
+        </div>
+      </div>
+      <div id="reading-progress-bar" class="h-[2px] w-0 bg-[var(--accent-action)] transition-[width] duration-75" aria-hidden="true"></div>
+    </header>
+
+    <main id="main-content" class="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-8 sm:px-6 sm:pt-11">
+      <slot />
+    </main>
+
+    <footer class="border-t border-[var(--border-soft)]">
+      <div
+        class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-[var(--ink-secondary)] sm:px-6"
+      >
+        <span>© 2026 {SITE_CONFIG.author}</span>
+        <a data-astro-reload class="transition hover:text-[var(--accent-action)]" href="/">
+          {locale === 'zh' ? '进入桃花源' : 'Enter the Village'}
+        </a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Global Command Palette (⌘K) -->
+  <div
+    id="cmd-palette"
+    class="fixed inset-0 z-50 hidden items-start justify-center bg-black/35 px-4 pt-[14vh] backdrop-blur-[3px] dark:bg-black/60"
+    role="dialog"
+    aria-modal="true"
+    aria-label={locale === 'zh' ? '快捷导航面板' : 'Command Palette'}
+  >
+    <div
+      id="cmd-palette-panel"
+      class="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
+    >
+      <div class="flex items-center gap-2.5 border-b border-[var(--border-soft)] px-4 py-3">
+        <svg class="h-4 w-4 shrink-0 text-[var(--ink-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          id="cmd-palette-input"
+          type="text"
+          autocomplete="off"
+          placeholder={locale === 'zh' ? '搜索作品、文章，或快捷操作…' : 'Search products, articles, or quick actions…'}
+          class="w-full bg-transparent text-sm text-[var(--ink-primary)] outline-none placeholder:text-[var(--ink-secondary)]/70"
+        />
+        <kbd class="shrink-0 rounded border border-[var(--border-soft)] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-secondary)]">ESC</kbd>
+      </div>
+      <div id="cmd-palette-list" class="max-h-[340px] overflow-y-auto p-2"></div>
+      <div class="flex items-center justify-between border-t border-[var(--border-soft)] bg-[var(--bg-paper)] px-4 py-2 text-[11px] text-[var(--ink-secondary)]">
+        <span>{locale === 'zh' ? '↑↓ 选择 · Enter 确认' : '↑↓ Navigate · Enter Open'}</span>
+        <span id="cmd-palette-toast" class="font-medium text-[var(--accent-action)] opacity-0 transition-opacity">
+          {locale === 'zh' ? '已复制' : 'Copied'}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ commandItems, locale }}>
+    (function () {
+      window.__elsewhereCmdData = { items: commandItems, locale: locale };
+      if (window.__elsewhereShellInit) {
+        window.__elsewhereShellInit();
+        return;
+      }
+
+      function getItems() {
+        return (window.__elsewhereCmdData && window.__elsewhereCmdData.items) || [];
+      }
+      function getLocale() {
+        return (window.__elsewhereCmdData && window.__elsewhereCmdData.locale) || 'zh';
+      }
+
+      var filtered = getItems().slice();
+      var activeIdx = 0;
+      var lastPointerX = -1;
+      var lastPointerY = -1;
+
+      function isPaletteOpen() {
+        var overlay = document.getElementById('cmd-palette');
+        return Boolean(overlay && !overlay.classList.contains('hidden'));
+      }
+
+      function updateActiveItem(shouldScroll) {
+        var list = document.getElementById('cmd-palette-list');
+        if (!list) return;
+        var buttons = list.querySelectorAll('[data-cmd-idx]');
+        buttons.forEach(function (btn) {
+          var idx = Number(btn.getAttribute('data-cmd-idx'));
+          var isSelected = idx === activeIdx;
+          btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          btn.classList.toggle('cmd-item-active', isSelected);
+        });
+        if (shouldScroll) {
+          var activeEl = list.querySelector('[data-cmd-idx="' + activeIdx + '"]');
+          if (activeEl && activeEl.scrollIntoView) {
+            activeEl.scrollIntoView({ block: 'nearest' });
+          }
+        }
+      }
+
+      function bindShell() {
+        filtered = getItems().slice();
+        activeIdx = 0;
+
+        // Theme toggle
+        var themeBtn = document.getElementById('reading-theme-toggle');
+        if (themeBtn && !themeBtn.dataset.bound) {
+          themeBtn.dataset.bound = '1';
+          themeBtn.addEventListener('click', toggleTheme);
+        }
+
+        // Command palette triggers
+        var trigger = document.getElementById('cmd-palette-trigger');
+        if (trigger && !trigger.dataset.bound) {
+          trigger.dataset.bound = '1';
+          trigger.addEventListener('click', openPalette);
+        }
+        document.querySelectorAll('[data-open-cmd]').forEach(function (el) {
+          if (el.dataset.bound) return;
+          el.dataset.bound = '1';
+          el.addEventListener('click', openPalette);
+        });
+
+        var overlay = document.getElementById('cmd-palette');
+        var input = document.getElementById('cmd-palette-input');
+        if (overlay && !overlay.dataset.bound) {
+          overlay.dataset.bound = '1';
+          overlay.addEventListener('click', function (e) {
+            if (e.target === overlay) closePalette();
+          });
+        }
+        if (input && !input.dataset.bound) {
+          input.dataset.bound = '1';
+          input.addEventListener('input', function () {
+            activeIdx = 0;
+            renderList();
+          });
+        }
+      }
+
+      function toggleTheme() {
+        var isNight = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem('elsewhere-theme', isNight ? 'night' : 'day');
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        var toast = document.getElementById('cmd-palette-toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.style.opacity = '1';
+        clearTimeout(window.__cmdToastTimer);
+        window.__cmdToastTimer = setTimeout(function () {
+          toast.style.opacity = '0';
+        }, 1600);
+      }
+
+      function runItem(item) {
+        if (item.action === 'toggle-theme') {
+          toggleTheme();
+          closePalette();
+          return;
+        }
+        if (item.copyText) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(item.copyText).catch(function () {});
+          }
+          showToast((getLocale() === 'zh' ? '已复制：' : 'Copied: ') + item.copyText);
+          setTimeout(closePalette, 520);
+          return;
+        }
+        if (item.href) {
+          closePalette();
+          window.location.href = item.href;
+        }
+      }
+
+      function renderList() {
+        var input = document.getElementById('cmd-palette-input');
+        var list = document.getElementById('cmd-palette-list');
+        if (!list) return;
+        var q = (input ? input.value : '').trim().toLowerCase();
+        var items = getItems();
+        filtered = q
+          ? items.filter(function (item) {
+              return item.keywords.indexOf(q) !== -1;
+            })
+          : items.slice();
+
+        if (activeIdx >= filtered.length) activeIdx = 0;
+
+        if (filtered.length === 0) {
+          list.innerHTML =
+            '<div class="px-3 py-8 text-center text-xs text-[var(--ink-secondary)]">' +
+            (getLocale() === 'zh' ? '没有找到匹配项' : 'No matches found') +
+            '</div>';
+          return;
+        }
+
+        var html = '';
+        var lastGroup = '';
+        filtered.forEach(function (item, i) {
+          if (item.group !== lastGroup) {
+            lastGroup = item.group;
+            html +=
+              '<div class="px-2.5 pb-1 pt-2.5 text-[10.5px] font-medium tracking-wider text-[var(--ink-secondary)] first:pt-1">' +
+              escapeHtml(item.group) +
+              '</div>';
+          }
+          html +=
+            '<button type="button" role="option" data-cmd-idx="' +
+            i +
+            '" class="cmd-item flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left text-[var(--ink-primary)] transition">' +
+            '<div class="flex min-w-0 items-baseline gap-2.5">' +
+            (item.code
+              ? '<span class="cmd-item-code shrink-0 font-mono text-[11px] text-[var(--ink-faint)] transition-colors">' +
+                escapeHtml(item.code) +
+                '</span>'
+              : '') +
+            '<div class="min-w-0">' +
+            '<div class="truncate text-[13px] font-medium">' +
+            escapeHtml(item.title) +
+            '</div>' +
+            (item.subtitle
+              ? '<div class="truncate text-[11px] text-[var(--ink-secondary)]">' +
+                escapeHtml(item.subtitle) +
+                '</div>'
+              : '') +
+            '</div>' +
+            '</div>' +
+            '<span class="cmd-item-enter shrink-0 text-[11px] text-[var(--ink-faint)] transition-colors">' +
+            (item.copyText ? (getLocale() === 'zh' ? '复制' : 'Copy') : '↵') +
+            '</span>' +
+            '</button>';
+        });
+        list.innerHTML = html;
+
+        list.querySelectorAll('[data-cmd-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = Number(btn.getAttribute('data-cmd-idx'));
+            if (filtered[idx]) runItem(filtered[idx]);
+          });
+          btn.addEventListener('mousemove', function (e) {
+            if (e.clientX === lastPointerX && e.clientY === lastPointerY) return;
+            lastPointerX = e.clientX;
+            lastPointerY = e.clientY;
+            var idx = Number(btn.getAttribute('data-cmd-idx'));
+            if (idx !== activeIdx) {
+              activeIdx = idx;
+              updateActiveItem(false);
+            }
+          });
+        });
+
+        updateActiveItem(true);
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function openPalette() {
+        var overlay = document.getElementById('cmd-palette');
+        var input = document.getElementById('cmd-palette-input');
+        if (!overlay) return;
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        if (input) {
+          input.value = '';
+          activeIdx = 0;
+          renderList();
+          setTimeout(function () {
+            input.focus();
+          }, 20);
+        }
+      }
+
+      function closePalette() {
+        var overlay = document.getElementById('cmd-palette');
+        if (!overlay) return;
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+
+      window.__elsewhereShellInit = bindShell;
+
+      document.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (isPaletteOpen()) {
+            closePalette();
+          } else {
+            openPalette();
+          }
+          return;
+        }
+        if (!isPaletteOpen()) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePalette();
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (filtered.length > 0) {
+            activeIdx = (activeIdx + 1) % filtered.length;
+            updateActiveItem(true);
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (filtered.length > 0) {
+            activeIdx = (activeIdx - 1 + filtered.length) % filtered.length;
+            updateActiveItem(true);
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (filtered[activeIdx]) runItem(filtered[activeIdx]);
+        }
+      });
+
+      document.addEventListener('astro:page-load', bindShell);
+      bindShell();
+    })();
+  </script>
+</BaseLayout>
+
+<style is:global>
+  html:has(.reading-shell) {
+    height: auto;
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+  }
+  html:has(.reading-shell) body {
+    height: auto;
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  .cmd-item.cmd-item-active {
+    background: var(--accent-action-soft);
+  }
+  .cmd-item.cmd-item-active .cmd-item-code,
+  .cmd-item.cmd-item-active .cmd-item-enter {
+    color: var(--accent-action);
+    font-weight: 600;
+  }
+</style>
+
+<style>
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 60;
+    transform: translateY(-180%);
+    border-radius: 999px;
+    background: var(--ink-primary);
+    color: var(--bg-paper);
+    padding: 0.55rem 0.95rem;
+    font-size: 0.8rem;
+    transition: transform 160ms ease;
+  }
+
+  .skip-link:focus-visible {
+    transform: translateY(0);
+    outline: 2px solid var(--accent-action);
+    outline-offset: 2px;
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--accent-action);
+    outline-offset: 2px;
+  }
+</style>
