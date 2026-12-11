@@ -147,6 +147,7 @@ export const SITE_CONFIG = {
   ] satisfies BilingualText[],
   contacts: {
     email: { label: 'hello@example.com', href: 'mailto:hello@example.com' },
+    github: { label: 'your-handle', href: 'https://github.com/your-handle' },
     social: { label: '@your-handle', href: 'https://example.com/social' },
     wechat: { label: 'your-wechat', qr: '/images/qr-demo.svg' },
     officialAccount: { label: 'Elsewhere Notes', qr: '/images/qr-demo.svg' },

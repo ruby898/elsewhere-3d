@@ -63,10 +63,12 @@ export interface HouseArtifact {
   id: string;
   icon: string;
   name: BilingualText;
-  ancientLabel: BilingualText;
-  roleTitle: BilingualText;
   content: BilingualText;
-  tags: string[];
+  reveal?: {
+    showLabel: BilingualText;
+    hideLabel: BilingualText;
+    answer: BilingualText;
+  };
 }
 
 export interface NeighborNote { id: string; zh: string; en: string }
@@ -147,13 +149,74 @@ export const PRODUCTS: ProductItem[] = [
 ];
 
 export const HOUSE_ARTIFACTS: HouseArtifact[] = [
-  { id: 'bamboo-slips', icon: '📜', name: { zh: '案头竹简与素笺', en: 'Desk Bamboo Slips' }, ancientLabel: { zh: '留给远客的一封信', en: 'A Letter for the Visitor' }, roleTitle: { zh: '我是谁', en: 'Who I Am' }, content: SITE_CONFIG.bio, tags: ['独立创作', '产品实践', '开放模板'] },
-  { id: 'warm-wine', icon: '🍶', name: { zh: '陶壶与温酒碗筷', en: 'Warm Earthenware Wine' }, ancientLabel: { zh: '真实场景与表达', en: 'Real Practice' }, roleTitle: { zh: '我在记录什么', en: 'What I Document' }, content: { zh: '记录真正做过的产品、AI 工作流与写作方法。', en: 'Documenting products, AI workflows, and writing methods tested in practice.' }, tags: ['实践笔记', '独立开发', '持续创作'] },
-  { id: 'craft-box', icon: '📐', name: { zh: '木作墨斗与鲁班尺', en: 'Craftsman Toolbox' }, ancientLabel: { zh: '工欲善其事，必先利其器', en: 'Tools of the Craft' }, roleTitle: { zh: '工具与方法', en: 'Tools & Methods' }, content: { zh: '先明确目标与约束，再实现、测试并验证真实界面。', en: 'Define goals and constraints first, then build, test, and verify the real interface.' }, tags: ['Astro', 'React', 'Three.js'] },
-  { id: 'ink-scroll', icon: '🗺️', name: { zh: '墙上水墨行迹图', en: 'Ink Journey Scroll' }, ancientLabel: { zh: '已落地的作品', en: 'Shipped Works' }, roleTitle: { zh: '三个演示作品', en: 'Three Demo Works' }, content: { zh: '天气卡、专注钟与 Markdown 阅读器展示了如何扩展作品图鉴。', en: 'A weather card, focus timer, and Markdown reader demonstrate how to extend the works gallery.' }, tags: ['3 个作品', '演示数据', '可替换'] },
-  { id: 'book-chest', icon: '🪵', name: { zh: '墙角旧书箧', en: 'Corner Book Chest' }, ancientLabel: { zh: '开放学习', en: 'Open Learning' }, roleTitle: { zh: '边做边记录', en: 'Build in Public' }, content: { zh: '让每次探索留下可复用的文档、代码与判断。', en: 'Let every exploration leave reusable documentation, code, and decisions.' }, tags: ['文档', '代码', '复盘'] },
-  { id: 'oil-lamp', icon: '🕯️', name: { zh: '窗边陶制油灯', en: 'Windowsill Oil Lamp' }, ancientLabel: { zh: '当下进展', en: 'Now' }, roleTitle: { zh: '最近在忙什么', en: 'What I Am Working On' }, content: { zh: SITE_CONFIG.nowItems.map((item) => item.zh).join('；'), en: SITE_CONFIG.nowItems.map((item) => item.en).join('; ') }, tags: ['3D 站点', '产品原型', '实践文章'] },
-  { id: 'vermilion-seal', icon: '🟥', name: { zh: '窗台朱红私印', en: 'Vermilion Seal' }, ancientLabel: { zh: '晋太元中 · 出处印记', en: 'Origin Stamp' }, roleTitle: { zh: '《桃花源记》出处彩蛋', en: 'Literary Origin' }, content: { zh: '「林尽水源，便得一山，山有小口，仿佛若有光。复行数十步，豁然开朗。」—— 东晋 · 陶渊明', en: '“Passing through a narrow opening with a faint glow, the vista suddenly opened.” — Tao Yuanming' }, tags: ['陶渊明', '公版经典', '出处印记'] },
+  {
+    id: 'bamboo-slips',
+    icon: '📜',
+    name: { zh: '案头竹简', en: 'Desk Bamboo Slips' },
+    content: SITE_CONFIG.bio,
+  },
+  {
+    id: 'warm-wine',
+    icon: '🍶',
+    name: { zh: '温酒陶壶', en: 'Warm Wine Pot' },
+    content: {
+      zh: '写代码最魔幻的瞬间：昨天怎么改都报错，今天什么也没动它自己跑通了——为了怕它反悔，现在连一行注释都不敢多删。',
+      en: 'Most magical moment in coding: broken all day yesterday, works today with zero changes—now I am afraid to even delete a comment.',
+    },
+  },
+  {
+    id: 'craft-box',
+    icon: '📐',
+    name: { zh: '墨斗与尺', en: 'Ink Line & Ruler' },
+    content: {
+      zh: '先定规则和界面，重复工作交给 AI，上线前一定亲自把关键流程走一遍——工具跑得再快，细节还是人眼靠谱。',
+      en: 'Set rules and UI first, let AI accelerate the build, then verify every key flow yourself—fast tools still need a human eye.',
+    },
+  },
+  {
+    id: 'ink-scroll',
+    icon: '🗺️',
+    name: { zh: '水墨行迹图', en: 'Ink Journey Scroll' },
+    content: {
+      zh: '墙上挂着三个示例作品：山间天气卡、林间专注钟、竹简阅读器——换成你自己的项目，就能长出一片真正的良田。',
+      en: 'Three demo works pinned to the wall—Weather Card, Focus Timer, and Notes Reader. Swap them out to grow your own showcase.',
+    },
+  },
+  {
+    id: 'book-chest',
+    icon: '🪵',
+    name: { zh: '旧书箧', en: 'Old Book Chest' },
+    content: {
+      zh: '箱底夹着一道小考题：渔人划船去桃花源，静水船速每小时 6 里、水速 2 里。逆水进洞 6 里，回程顺水原路返回 6 里，往返一共划了多久？',
+      en: 'A quick riddle tucked inside: A fisherman rows at 6 li/h in still water against a 2 li/h current—6 li upstream to the cave and 6 li back downstream. Total rowing time?',
+    },
+    reveal: {
+      showLabel: { zh: '看答案', en: 'Show Answer' },
+      hideLabel: { zh: '收起答案', en: 'Hide Answer' },
+      answer: {
+        zh: '不是 2 小时，是 2 小时 15 分钟！逆水速度 4 里/时划 1.5 小时，顺水速度 8 里/时划 0.75 小时，水速可不会直接抵消哦。',
+        en: 'Not 2 hours—it is 2 hours 15 minutes! 6÷4 = 1.5h upstream plus 6÷8 = 0.75h downstream. The current never cancels out.',
+      },
+    },
+  },
+  {
+    id: 'oil-lamp',
+    icon: '🕯️',
+    name: { zh: '窗边油灯', en: 'Windowsill Oil Lamp' },
+    content: {
+      zh: SITE_CONFIG.nowItems.map((item) => item.zh).join('；'),
+      en: SITE_CONFIG.nowItems.map((item) => item.en).join('; '),
+    },
+  },
+  {
+    id: 'vermilion-seal',
+    icon: '🟥',
+    name: { zh: '朱红私印', en: 'Vermilion Seal' },
+    content: {
+      zh: '陶渊明写《桃花源记》，收尾一句是「后遂无问津者」。不如把村子搬进浏览器——既然翻到了窗台这枚印章，算你逛得很仔细。',
+      en: 'Tao Yuanming ended Peach Blossom Spring saying “none ever sought the ford again.” Moving the village into a browser fixes that—finding this seal means you look closely.',
+    },
+  },
 ];
 
 export const NOW_WINE_STATUS: BilingualText = {
