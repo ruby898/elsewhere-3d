@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PeachBlossomWorld from '../components/world/PeachBlossomWorld';
 import { getArticlesByLocale } from '../lib/content';
+import { personJsonLd, websiteJsonLd } from '../lib/seo';
 import type { WorldArticle } from '../data/worldData';
 import { SITE_CONFIG } from '../config/site';
 
@@ -16,10 +17,25 @@ const articles: WorldArticle[] = entries.map((entry) => ({
   readTime: entry.data.readTime,
   tags: entry.data.tags,
 }));
+
+const jsonLd = [websiteJsonLd('zh'), personJsonLd()];
 ---
 
-<BaseLayout title={SITE_CONFIG.title} forceLight>
+<BaseLayout title={SITE_CONFIG.title} canonicalPath="/" jsonLd={jsonLd} forceLight>
   <main class="relative h-screen w-screen overflow-hidden">
     <PeachBlossomWorld articles={articles} client:only="react" />
+    <noscript>
+      <div class="flex h-full w-full flex-col items-center justify-center bg-[#f7f5f0] px-6 text-center text-[#1d1c1a]">
+        <h1 class="font-serif-cn text-2xl font-semibold">{SITE_CONFIG.brand}</h1>
+        <p class="mt-2 max-w-md text-sm leading-relaxed text-[#5c5952]">
+          3D 桃花源空间需要启用 JavaScript 与 WebGL。你也可以直接浏览静态阅读版页面：
+        </p>
+        <nav class="mt-5 flex flex-wrap justify-center gap-3 text-sm">
+          <a class="rounded-full border border-[#1d1c1a]/15 bg-white px-4 py-2 font-medium" href="/products/">作品图鉴</a>
+          <a class="rounded-full border border-[#1d1c1a]/15 bg-white px-4 py-2 font-medium" href="/posts/">全部文章</a>
+          <a class="rounded-full border border-[#1d1c1a]/15 bg-white px-4 py-2 font-medium" href="/about/">关于我</a>
+        </nav>
+      </div>
+    </noscript>
   </main>
 </BaseLayout>

@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import {
   DEFAULT_DESCRIPTION,
+  DEFAULT_OG_IMAGE,
   SITE_NAME,
   SITE_TITLE,
   jsonLdScript,
@@ -17,6 +18,7 @@ interface Props {
   canonicalPath?: string;
   alternates?: Alternates;
   ogType?: 'website' | 'article';
+  ogImage?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   forceLight?: boolean;
   enableTransitions?: boolean;
@@ -28,6 +30,7 @@ const {
   canonicalPath,
   alternates,
   ogType = 'website',
+  ogImage = DEFAULT_OG_IMAGE,
   jsonLd,
   forceLight = false,
   enableTransitions = false,
@@ -37,6 +40,8 @@ const site = resolveSite(Astro.site);
 const currentPath = canonicalPath ?? Astro.url.pathname;
 const normalizedPath = currentPath.startsWith('/') ? currentPath : `/${currentPath}`;
 const canonical = new URL(normalizedPath, site).toString();
+const resolvedOgImage = new URL(ogImage, site).toString();
+const rssUrl = new URL('/rss.xml', site).toString();
 
 const htmlLang = 'zh-CN';
 const ogLocale = 'zh_CN';
@@ -63,6 +68,7 @@ const hreflangEntries = alternates?.zh
     {enableTransitions && <ClientRouter />}
 
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title={SITE_NAME} href={rssUrl} />
     {hreflangEntries.map((entry) => (
       <link rel="alternate" hreflang={entry.hreflang} href={entry.href} />
     ))}
@@ -73,11 +79,13 @@ const hreflangEntries = alternates?.zh
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={ogLocale} />
+    <meta property="og:image" content={resolvedOgImage} />
 
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:url" content={canonical} />
+    <meta name="twitter:image" content={resolvedOgImage} />
 
     {gscVerification && <meta name="google-site-verification" content={gscVerification} />}
 

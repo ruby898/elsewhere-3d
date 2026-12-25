@@ -1,14 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import { UI } from '../lib/i18n';
-import {
-  articleHref,
-  getArticlesByLocale,
-  getProducts,
-  productHref,
-  seriesTitle,
-  type Locale,
-} from '../lib/content';
+import type { Locale } from '../lib/content';
 import type { Alternates } from '../lib/seo';
 import { aboutPath, postsIndexPath, productsIndexPath } from '../lib/seo';
 import { SITE_CONFIG } from '../config/site';
@@ -42,93 +35,6 @@ const navItems = [
   { key: 'products' as const, href: productsIndexPath(locale), label: copy.nav.products },
   { key: 'posts' as const, href: postsIndexPath(locale), label: copy.nav.posts },
   { key: 'about' as const, href: aboutPath(locale), label: copy.nav.about },
-];
-
-const [allProducts, allArticles] = await Promise.all([
-  getProducts(),
-  getArticlesByLocale(locale),
-]);
-
-interface CommandItem {
-  group: string;
-  code?: string;
-  title: string;
-  subtitle?: string;
-  href?: string;
-  reload?: boolean;
-  copyText?: string;
-  action?: 'toggle-theme';
-  keywords: string;
-}
-
-const commandItems: CommandItem[] = [
-  ...allProducts.map((product) => ({
-    group: locale === 'zh' ? '作品图鉴' : 'Products',
-    code: product.data.code,
-    title: product.data.name[locale],
-    subtitle: product.data.tagline[locale],
-    href: productHref(locale, product.id),
-    keywords: [
-      product.data.code,
-      product.data.name.zh,
-      product.data.name.en,
-      product.data.tagline[locale],
-      ...product.data.techStack,
-    ]
-      .join(' ')
-      .toLowerCase(),
-  })),
-  ...allArticles.map((article, index) => ({
-    group: locale === 'zh' ? '全部文章' : 'Articles',
-    code: String(index + 1).padStart(2, '0'),
-    title: article.data.title,
-    subtitle: seriesTitle(article.data.series, locale),
-    href: articleHref(locale, article.data.slugKey),
-    keywords: [
-      article.data.title,
-      article.data.summary,
-      seriesTitle(article.data.series, locale),
-      ...article.data.tags,
-    ]
-      .join(' ')
-      .toLowerCase(),
-  })),
-  {
-    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
-    title: locale === 'zh' ? '进入 3D 桃花源' : 'Enter 3D Village',
-    subtitle: locale === 'zh' ? '回到可漫步的 3D 空间' : 'Return to the interactive 3D world',
-    href: '/',
-    reload: true,
-    keywords: '3d village home 桃花源 首页',
-  },
-  {
-    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
-    title: locale === 'zh' ? '复制微信号' : 'Copy WeChat ID',
-    subtitle: SITE_CONFIG.contacts.wechat.label,
-    copyText: SITE_CONFIG.contacts.wechat.label,
-    keywords: `wechat 微信 ${SITE_CONFIG.contacts.wechat.label} 联系`,
-  },
-  {
-    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
-    title: locale === 'zh' ? '复制小红书号' : 'Copy Xiaohongshu ID',
-    subtitle: SITE_CONFIG.contacts.social.label,
-    copyText: SITE_CONFIG.contacts.social.label,
-    keywords: `social profile ${SITE_CONFIG.contacts.social.label} 联系`,
-  },
-  {
-    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
-    title: locale === 'zh' ? '复制邮箱地址' : 'Copy Email',
-    subtitle: SITE_CONFIG.contacts.email.label,
-    copyText: SITE_CONFIG.contacts.email.label,
-    keywords: `email mail 邮箱 ${SITE_CONFIG.contacts.email.label}`,
-  },
-  {
-    group: locale === 'zh' ? '快捷操作' : 'Quick Actions',
-    title: locale === 'zh' ? '切换浅色 / 石墨暗色' : 'Toggle Light / Obsidian Theme',
-    subtitle: locale === 'zh' ? '素白画廊 · 石墨炭黑' : 'Gallery White · Obsidian Dark',
-    action: 'toggle-theme',
-    keywords: 'theme dark light 主题 浅色 暗色',
-  },
 ];
 ---
 
@@ -407,19 +313,44 @@ const commandItems: CommandItem[] = [
     </div>
   </div>
 
-  <script is:inline define:vars={{ commandItems, locale }}>
+  <script is:inline define:vars={{ locale }}>
     (function () {
-      window.__elsewhereCmdData = { items: commandItems, locale: locale };
+      window.__elsewhereCmdLocale = locale;
       if (window.__elsewhereShellInit) {
         window.__elsewhereShellInit();
         return;
       }
 
+      var loadingPromise = null;
+
       function getItems() {
-        return (window.__elsewhereCmdData && window.__elsewhereCmdData.items) || [];
+        return Array.isArray(window.__elsewhereCmdCache) ? window.__elsewhereCmdCache : [];
       }
       function getLocale() {
-        return (window.__elsewhereCmdData && window.__elsewhereCmdData.locale) || 'zh';
+        return window.__elsewhereCmdLocale || 'zh';
+      }
+
+      function ensureItemsLoaded() {
+        if (Array.isArray(window.__elsewhereCmdCache)) {
+          return Promise.resolve(window.__elsewhereCmdCache);
+        }
+        if (!loadingPromise) {
+          loadingPromise = fetch('/search-index.json')
+            .then(function (res) {
+              return res.ok ? res.json() : [];
+            })
+            .then(function (data) {
+              window.__elsewhereCmdCache = Array.isArray(data) ? data : [];
+              return window.__elsewhereCmdCache;
+            })
+            .catch(function () {
+              return [];
+            })
+            .finally(function () {
+              loadingPromise = null;
+            });
+        }
+        return loadingPromise;
       }
 
       var filtered = getItems().slice();
@@ -619,16 +550,29 @@ const commandItems: CommandItem[] = [
       function openPalette() {
         var overlay = document.getElementById('cmd-palette');
         var input = document.getElementById('cmd-palette-input');
+        var list = document.getElementById('cmd-palette-list');
         if (!overlay) return;
         overlay.classList.remove('hidden');
         overlay.classList.add('flex');
         if (input) {
           input.value = '';
           activeIdx = 0;
-          renderList();
           setTimeout(function () {
             input.focus();
           }, 20);
+        }
+        if (Array.isArray(window.__elsewhereCmdCache)) {
+          renderList();
+        } else {
+          if (list) {
+            list.innerHTML =
+              '<div class="px-3 py-8 text-center text-xs text-[var(--ink-secondary)]">' +
+              (getLocale() === 'zh' ? '正在加载索引…' : 'Loading index…') +
+              '</div>';
+          }
+          ensureItemsLoaded().then(function () {
+            if (isPaletteOpen()) renderList();
+          });
         }
       }
 

@@ -17,6 +17,7 @@ export const SITE_NAME = SITE_CONFIG.brand;
 export const SITE_TITLE = SITE_CONFIG.title;
 export const AUTHOR_NAME = SITE_CONFIG.author;
 export const DEFAULT_LOCALE: SeoLocale = 'zh';
+export const DEFAULT_OG_IMAGE = SITE_CONFIG.avatar;
 
 export const DEFAULT_DESCRIPTION = SITE_CONFIG.description.zh;
 
@@ -175,7 +176,7 @@ export function personJsonLd(site?: URL): Record<string, unknown> {
       'AI Agent Orchestration',
       'Content Systems',
     ],
-    sameAs: [],
+    sameAs: [SITE_CONFIG.contacts.github.href].filter(Boolean),
   };
 }
 

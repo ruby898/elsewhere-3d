@@ -127,8 +127,8 @@ const serializedProducts = products.map((entry) => ({
   </div>
 
   <!-- Interactive Split Showcase View (Default) -->
-  <div id="products-showcase-view" class="mt-7 grid gap-6 lg:grid-cols-[minmax(0,22.5rem)_minmax(0,1fr)] lg:items-start">
-    <div class="space-y-2.5" id="showcase-list" role="listbox" aria-label={copy.products.title}>
+  <div id="products-showcase-view" class="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,22.5rem)_minmax(0,1fr)] lg:items-start">
+    <div class="min-w-0 space-y-2.5" id="showcase-list" role="listbox" aria-label={copy.products.title}>
       {
         serializedProducts.map((item, index) => (
           <button
@@ -144,12 +144,12 @@ const serializedProducts = products.map((entry) => ({
               index === 0 ? 'is-selected' : '',
             ]}
           >
-            <div class="flex min-w-0 items-baseline gap-3">
-              <span class="row-code font-mono text-xs tabular-nums transition">
+            <div class="flex min-w-0 flex-1 items-baseline gap-2.5 sm:gap-3">
+              <span class="row-code shrink-0 whitespace-nowrap font-mono text-xs tabular-nums transition">
                 {item.code}
               </span>
-              <div class="min-w-0">
-                <div class="truncate font-serif-cn text-[16px] font-semibold text-[var(--ink-primary)]">
+              <div class="min-w-0 flex-1">
+                <div class="truncate font-serif-cn text-[15px] font-semibold text-[var(--ink-primary)] sm:text-[16px]">
                   {item.name}
                 </div>
                 <p class="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-[var(--ink-secondary)]">
@@ -176,12 +176,12 @@ const serializedProducts = products.map((entry) => ({
     <div
       id="showcase-stage"
       style={serializedProducts[0] ? `--stage-accent:${serializedProducts[0].accentColor}` : undefined}
-      class="relative overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-5 sm:p-7 lg:sticky lg:top-20"
+      class="relative min-w-0 overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-card)] p-4 sm:p-7 lg:sticky lg:top-20"
     >
       {serializedProducts[0] && (
-        <div id="stage-content" class="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:items-start">
+        <div id="stage-content" class="grid grid-cols-1 gap-6 md:grid-cols-[15rem_minmax(0,1fr)] md:items-start">
           <!-- Device UI Carousel Frame -->
-          <div class="mx-auto w-full max-w-[15.5rem] md:mx-0">
+          <div class="mx-auto w-full min-w-0 max-w-[15.5rem] md:mx-0">
             <div class="relative overflow-hidden rounded-[1.5rem] border border-[var(--border-soft)] bg-[var(--bg-paper)] p-2">
               <div
                 id="stage-screen-wrap"
@@ -219,7 +219,7 @@ const serializedProducts = products.map((entry) => ({
           </div>
 
           <!-- Product Exhibit Colophon -->
-          <div id="stage-info" class="flex flex-col justify-between">
+          <div id="stage-info" class="flex min-w-0 flex-col justify-between">
             <div>
               <h2 id="stage-name" class="font-serif-cn text-2xl font-semibold tracking-tight text-[var(--ink-primary)]">
                 {serializedProducts[0].name}

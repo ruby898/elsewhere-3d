@@ -1,0 +1,52 @@
+---
+import ReadingLayout from '../layouts/ReadingLayout.astro';
+import { UI } from '../lib/i18n';
+
+const locale = 'zh' as const;
+const copy = UI[locale];
+---
+
+<ReadingLayout
+  locale={locale}
+  title={`页面未找到 · ${copy.brand}`}
+  description="你访问的页面不存在或已移动。"
+  canonicalPath="/404/"
+  active="products"
+>
+  <section class="mx-auto my-12 max-w-lg rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-card)] px-6 py-12 text-center sm:px-10">
+    <div class="font-mono text-xs tracking-[0.2em] text-[var(--accent-action)]">404</div>
+    <h1 class="mt-3 font-serif-cn text-2xl font-semibold text-[var(--ink-primary)] sm:text-3xl">
+      林尽水源，未见此径
+    </h1>
+    <p class="mt-3 text-sm leading-relaxed text-[var(--ink-secondary)]">
+      你访问的地址可能已变更或不存在。可以从下面任一入口继续逛逛：
+    </p>
+    <div class="mt-7 flex flex-wrap justify-center gap-2.5 text-xs font-medium">
+      <a
+        href="/"
+        data-astro-reload
+        class="rounded-full bg-[var(--ink-primary)] px-4 py-2 text-[var(--bg-paper)] transition hover:opacity-90"
+      >
+        回到 3D 桃花源
+      </a>
+      <a
+        href="/products/"
+        class="rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] px-4 py-2 text-[var(--ink-primary)] transition hover:border-[var(--ink-primary)]/30"
+      >
+        作品图鉴
+      </a>
+      <a
+        href="/posts/"
+        class="rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] px-4 py-2 text-[var(--ink-primary)] transition hover:border-[var(--ink-primary)]/30"
+      >
+        全部文章
+      </a>
+      <a
+        href="/about/"
+        class="rounded-full border border-[var(--border-soft)] bg-[var(--bg-paper)] px-4 py-2 text-[var(--ink-primary)] transition hover:border-[var(--ink-primary)]/30"
+      >
+        关于我
+      </a>
+    </div>
+  </section>
+</ReadingLayout>
