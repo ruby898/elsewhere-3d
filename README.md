@@ -71,6 +71,26 @@ python3 scripts/optimize-images.py public/images/products/your-product
 
 Elsewhere 3D is an open-source, walkable personal-site template inspired by *The Peach Blossom Spring*. It combines an interactive React Three Fiber village with an Astro 5 content site. Customize identity and landmarks in `src/config/site.ts`, add Markdown articles and JSON products, then deploy the generated `dist/` directory to any static host.
 
+## 关于作者
+
+由 **Ruby（Ruby的AI实录）** 开发维护，记录真实用 AI 推进产品、独立开发与自媒体工作流的实践过程。
+
+- **个人主站**：[ruby.ertingbuxu.com](https://ruby.ertingbuxu.com)（完整文章归档与作品集）
+- **使用交流**：定制自己的 3D 个人站或部署遇到问题，欢迎扫码加微信交流
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/qr-wechat-oa.png" width="180" alt="公众号：Ruby的AI实录" /><br />
+      <sub>公众号：Ruby的AI实录</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/qr-wechat.png" width="180" alt="个人微信" /><br />
+      <sub>个人微信</sub>
+    </td>
+  </tr>
+</table>
+
 ## License
 
 [MIT](./LICENSE)
